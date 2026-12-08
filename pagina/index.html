@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* O singura coloana ingusta, pentru telefon; fiecare intrebare e un bloc, raspunsurile sunt butoane mari.
+   Fundalul (ales de utilizator pe 30.11.2026): albastru-violet inchis, cu trei lumini care aluneca incet;
+   cartonasele sunt pe jumatate transparente. Pagina e mereu inchisa la culoare. */
+:root {
+  --bg: #0c1024; --card: rgba(16, 22, 38, .74); --field: rgba(255, 255, 255, .07); --fg: #eef2f8; --muted: #a9b4c6;
+  --line: rgba(255, 255, 255, .16); --accent: #4f8ef0; --buy: #22a565; --sell: #e0554b; --ok: #45c07f;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+.sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--bg); pointer-events: none; }
+.blob { position: absolute; width: 90vmax; aspect-ratio: 1; border-radius: 50%; opacity: .5; will-change: transform; }
+.b1 { background: radial-gradient(circle, #4f46e5 0, transparent 65%); left: -35vmax; top: -25vmax; animation: m1 18s ease-in-out infinite alternate; }
+.b2 { background: radial-gradient(circle, #0ea5e9 0, transparent 65%); right: -45vmax; top: 20vh; animation: m2 22s ease-in-out infinite alternate; }
+.b3 { background: radial-gradient(circle, #14b8a6 0, transparent 65%); left: -20vmax; bottom: -50vmax; animation: m3 26s ease-in-out infinite alternate; }
+@keyframes m1 { to { transform: translate(30vmax, 20vmax) scale(1.15); } }
+@keyframes m2 { to { transform: translate(-25vmax, -15vmax) scale(.9); } }
+@keyframes m3 { to { transform: translate(20vmax, -25vmax) scale(1.2); } }
+/* pe telefoanele cu "miscare redusa" luminile stau pe loc */
+@media (prefers-reduced-motion: reduce) { .blob { animation: none; } }
+* { box-sizing: border-box; }
+/* Fara regula asta, "display: flex" ar arata si blocurile ascunse (R real la "nu", Cate bare la "standard") */
+[hidden] { display: none !important; }
+body { margin: 0; background: transparent; color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.45;
+  padding: 20px max(16px, env(safe-area-inset-right, 0px)) 48px max(16px, env(safe-area-inset-left, 0px)); }
+main { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+h1 { font-family: var(--font-display); font-size: 1.5rem; margin: 0; }
+.lead { color: var(--muted); margin: 2px 0 0; font-size: .9rem; }
+/* fisierul in care scrie pagina: verde la cel de notare, portocaliu la cel de lucru */
+.file { margin: 8px 0 0; padding: 6px 10px; border-radius: 8px; font-size: .85rem; font-weight: 600;
+  background: rgba(69, 192, 127, .16); border: 1px solid rgba(69, 192, 127, .5); color: #bdf0d3; }
+.file.work { background: rgba(245, 158, 11, .18); border-color: rgba(245, 158, 11, .6); color: #fde2b0; }
+/* doar vizualizare (altcineva decat proprietarul, cu link-ul): toate butoanele raman; cele care ar scrie arata
+   mesajul de jos (#view-msg) in loc sa scrie. VIEW_ONLY e adevarat de la inceput si devine fals doar cand serverul
+   spune ca e proprietarul (programul refuza oricum scrierea) */
+.file.view { background: rgba(96, 165, 250, .16); border-color: rgba(96, 165, 250, .55); color: #cfe3ff; }
+/* butonul "Calculeaza" si starea calculului (pagina pentru clienti) */
+.calc { margin: 10px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.calc button { padding: 9px 16px; border-radius: 999px; border: 1px solid rgba(69, 192, 127, .6); background: rgba(69, 192, 127, .22); color: #e8fff1; font: inherit; font-weight: 600; cursor: pointer; }
+.calc button:disabled { opacity: .55; cursor: default; }
+.calc p { margin: 0; font-size: .85rem; color: #c9d3e6; flex: 1 1 220px; }
+#view-msg { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 12px);
+  width: min(92vw, 440px); padding: 14px 16px; border-radius: 14px; background: rgba(18, 26, 48, .96);
+  border: 1px solid rgba(96, 165, 250, .55); box-shadow: 0 12px 40px rgba(0, 0, 0, .45); color: var(--fg);
+  font-size: .9rem; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 50; }
+#view-msg.on { opacity: 1; transform: translate(-50%, 0); }
+#view-msg strong { display: block; font-family: var(--font-display); color: #cfe3ff; margin-bottom: 2px; }
+.q { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.q h2 { font-family: var(--font-display); font-size: 1rem; margin: 0; }
+.q .hint { color: var(--muted); font-size: .8rem; margin: -6px 0 0; }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.sub { display: flex; flex-direction: column; gap: 10px; }
+.opt { font: inherit; font-weight: 500; border: 1px solid var(--line); background: var(--field); color: var(--fg);
+  border-radius: 999px; padding: 9px 14px; cursor: pointer; min-height: 40px; }
+.opt[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.opt.buy[aria-pressed="true"] { background: var(--buy); border-color: var(--buy); }
+.opt.sell[aria-pressed="true"] { background: var(--sell); border-color: var(--sell); }
+.grid-wrap { overflow-x: auto; }
+table.grid { border-collapse: separate; border-spacing: 4px; width: 100%; }
+.grid th { font-size: .75rem; font-weight: 600; color: var(--muted); text-align: center; padding: 2px; }
+.grid th.lvl { text-align: right; padding-right: 6px; color: var(--fg); font-size: .85rem; }
+.cell { width: 100%; min-width: 40px; height: 36px; border-radius: 8px; border: 1px solid var(--line); background: var(--field); cursor: pointer; font: inherit; color: transparent; }
+.cell[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); }
+.cell[aria-pressed="true"]::after { content: "\2713"; color: #fff; font-weight: 700; }
+.row2 { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+label.f { display: flex; flex-direction: column; gap: 4px; font-size: .8rem; color: var(--muted); }
+input, select { font: inherit; font-size: 16px; color: var(--fg); background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-height: 40px; }
+input[type="number"] { width: 110px; }
+select option { background: #172031; color: var(--fg); }
+.go { font: inherit; font-weight: 600; font-family: var(--font-display); background: var(--accent); color: #fff; border: 0; border-radius: 12px; padding: 14px; cursor: pointer; font-size: 1rem; }
+.go.second { background: var(--card); color: #cfe0fb; border: 1px solid var(--accent); }
+.go:disabled { opacity: .5; cursor: default; }
+.err { color: var(--sell); font-size: .9rem; margin: 0; }
+.ok { color: var(--ok); font-size: .95rem; font-weight: 600; margin: 0; }
+.result table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+.result td { border-top: 1px solid var(--line); padding: 7px 4px; vertical-align: top; }
+.result td:first-child { color: var(--muted); width: 42%; }
+
+/* Ferestrele (alese de el pe 02.12.2026): fiecare are
+   culorile ei; notarea ramane o coloana ingusta, celelalte sunt late */
+body[data-win="tablou"] { --bg: #0b0d1a; --accent: #8b93ff; --line: #3a3f78; --card: rgba(20,23,48,.72); --muted: #a9b0e8; }
+body[data-win="tranz"] { --bg: #06141a; --accent: #14b8a6; --line: #1f4a4a; --card: rgba(8,30,36,.78); --muted: #8fd3c4; }
+body[data-win="analiza"] { --bg: #0d0b1c; --accent: #a78bfa; --line: #3b3366; --card: rgba(24,20,48,.75); --muted: #b9aee6; }
+body[data-win="compl"] { --bg: #17100c; --accent: #ff9a5a; --line: #4a3326; --card: rgba(36,22,16,.8); --muted: #f0b892; }
+body[data-win="tablou"] .b1 { background: radial-gradient(circle, #5865f2 0, transparent 65%); }
+body[data-win="tablou"] .b2 { background: radial-gradient(circle, #9b59ff 0, transparent 65%); }
+body[data-win="tablou"] .b3 { background: radial-gradient(circle, #3b3fa8 0, transparent 65%); }
+body[data-win="tranz"] .b1 { background: radial-gradient(circle, #14b8a6 0, transparent 65%); }
+body[data-win="tranz"] .b2 { background: radial-gradient(circle, #3b82f6 0, transparent 65%); }
+body[data-win="tranz"] .b3 { background: radial-gradient(circle, #0f766e 0, transparent 65%); }
+body[data-win="analiza"] .b1 { background: radial-gradient(circle, #7c3aed 0, transparent 65%); }
+body[data-win="analiza"] .b2 { background: radial-gradient(circle, #2563eb 0, transparent 65%); }
+body[data-win="analiza"] .b3 { background: radial-gradient(circle, #5b21b6 0, transparent 65%); }
+body[data-win="compl"] .b1 { background: radial-gradient(circle, #f97316 0, transparent 65%); }
+body[data-win="compl"] .b2 { background: radial-gradient(circle, #ec4899 0, transparent 65%); }
+body[data-win="compl"] .b3 { background: radial-gradient(circle, #b45309 0, transparent 65%); }
+body:not([data-win="notare"]) main { max-width: 1180px; }
+nav.wins { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+nav.wins button { font: inherit; font-weight: 500; padding: 10px 16px; border-radius: 999px; border: 1px solid var(--line);
+  background: transparent; color: var(--fg); cursor: pointer; min-height: 44px; }
+nav.wins button[aria-current="page"] { background: #fff; color: #12143a; font-weight: 600; border-color: #fff; }
+.win { display: flex; flex-direction: column; gap: 14px; }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 12px;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); min-width: 0; }
+.panel h2 { font-family: var(--font-display); font-size: 1.25rem; margin: 0; }
+.filters { display: flex; flex-direction: column; gap: 10px; }
+.frow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.frow > span:first-child { width: 150px; font-size: .82rem; color: var(--muted); }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.kpi { display: flex; flex-direction: column; gap: 6px; }
+.kpi .k { font-size: .82rem; color: var(--muted); }
+.kpi .v { font-family: var(--font-display); font-size: 2rem; font-weight: 700; color: #fff; }
+.kpi .n { font-size: .82rem; color: var(--fg); opacity: .85; }
+.rank { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 14px; }
+.rank:hover { background: rgba(255,255,255,.06); }
+.rank .top { display: flex; justify-content: space-between; gap: 12px; font-size: .9rem; }
+.bar0 { position: relative; display: block; height: 10px; border-radius: 999px; background: rgba(255,255,255,.08); }
+.bar0 .fill { position: absolute; top: 0; height: 10px; border-radius: 4px; }
+.bar0 .mid { position: absolute; top: -3px; left: 50%; width: 1px; height: 16px; background: rgba(255,255,255,.35); }
+.rank .more { display: flex; flex-wrap: wrap; gap: 18px; font-size: .82rem; color: var(--muted); }
+.note { font-size: .82rem; color: var(--muted); margin: 0; }
+.card { border-radius: 20px; background: var(--card); border: 1px solid var(--line); overflow: hidden; }
+.card > .head { all: unset; cursor: pointer; box-sizing: border-box; width: 100%; display: flex; flex-wrap: wrap; align-items: center;
+  justify-content: space-between; gap: 14px; padding: 16px 20px; }
+.tag { padding: 5px 11px; border-radius: 999px; font-size: .8rem; border: 1px solid var(--line); color: var(--muted); }
+.tag.sell { background: #3b1d24; color: #ffb4c0; border-color: transparent; font-weight: 700; border-radius: 8px; }
+.tag.buy { background: #163a2a; color: #a7f3c9; border-color: transparent; font-weight: 700; border-radius: 8px; }
+.card .name { font-family: var(--font-display); font-size: 1.15rem; font-weight: 600; color: #fff; }
+.card .body { border-top: 1px solid var(--line); padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
+.tbl { overflow-x: auto; border-radius: 14px; border: 1px solid var(--line); }
+.tbl table { width: 100%; border-collapse: collapse; font-size: .88rem; min-width: 680px; }
+.tbl th { text-align: left; padding: 9px 12px; color: var(--muted); font-weight: 600; background: rgba(0,0,0,.25); }
+.tbl td { padding: 9px 12px; border-top: 1px solid var(--line); }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.fact { padding: 12px; border-radius: 14px; background: rgba(0,0,0,.25); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
+.fact .k { font-size: .75rem; color: var(--muted); }
+.fact .v { font-weight: 600; color: #fff; word-break: break-word; }
+/* confluentele in filtru, pe trepte: grupa -> time frame -> nivel, fiecare treapta deschisa intr-un chenar */
+#flt .ctree { margin: 4px 0 2px 10px; padding: 8px 0 4px 12px; border-left: 2px solid var(--accent); display: flex; flex-direction: column; gap: 6px; }
+#flt .ctree .ctree { margin-left: 4px; }
+#flt .chev { opacity: .7; margin-left: 2px; }
+/* filtrul din "De completat": butoane pe un rand, cu numarul tranzactiilor */
+.co-flt { align-items: center; }
+.co-flt .opt small { opacity: .7; margin-left: 4px; }
+/* confluentele in "Analiza ta": categoria, iar dedesubt, mic, ce a fost bifat */
+.fact .cline { display: block; }
+.fact .cline + .cline { margin-top: 8px; }
+.fact .cline small { display: block; font-weight: 400; font-size: .8rem; color: var(--muted); margin-top: 1px; }
+.btns { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn { font: inherit; font-weight: 600; padding: 11px 16px; border-radius: 12px; border: 1px solid var(--line); background: transparent;
+  color: var(--fg); cursor: pointer; text-decoration: none; min-height: 44px; }
+.btn.main { background: var(--accent); border-color: var(--accent); color: #0b0d1a; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+.hbar { display: grid; grid-template-columns: 90px minmax(0, 1fr) 80px; gap: 10px; align-items: center; font-size: .88rem; }
+.hbar.wide { grid-template-columns: 150px minmax(0, 1fr) 70px; }
+.hbar .v { text-align: right; font-weight: 600; color: #fff; }
+.inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.inputs input { width: 100%; }
+svg.curve { width: 100%; height: 260px; display: block; }
+.editbar { padding: 10px 12px; border-radius: 10px; background: rgba(245, 158, 11, .18); border: 1px solid rgba(245, 158, 11, .6); color: #fde2b0;
+  display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; font-weight: 600; font-size: .9rem; }
+.loading { padding: 24px; text-align: center; color: var(--muted); }
+#flt .opt { padding: 7px 12px; min-height: 36px; font-size: .86rem; }
+#flt .opt small { display: block; font-size: .72rem; opacity: .75; font-weight: 400; }
+#flt .fsec { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+#flt .fsec > span { font-size: .82rem; color: var(--muted); }
+#flt .opts { display: flex; flex-wrap: wrap; gap: 6px; }
+#flt .opt.hour { min-width: 48px; }
+#flt .opt.preset[aria-pressed="false"] { border-style: dashed; }
+#flt input[type="text"] { flex: 1 1 200px; }
+/* cautarea money management-urilor: un rand subtire, cu lupa (in coloana .fsec, flex-basis ar deveni inaltime) */
+#flt #mm-q { flex: none; height: 38px; min-height: 0; padding: 6px 12px 6px 34px; border-radius: 999px; font-size: 15px;
+  background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23a9b4c6' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='M11 11l3.5 3.5'/%3E%3C/svg%3E") no-repeat 12px center; }
+#flt #mm-q:focus { outline: none; border-color: var(--accent); }
+#flt .fsub { font-size: .76rem; color: var(--muted); opacity: .85; margin-top: 2px; }
+</style>
+</head>
+<body data-win="notare">
+<div id="view-msg" role="status" aria-live="polite"><strong>Mod de vizualizare</strong>Această acțiune nu este disponibilă. Poți vedea și încerca tot, dar nimic nu se salvează în jurnal.</div>
+<div class="sky" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+<main>
+  <header>
+    <h1 id="title">Semnal nou · US30</h1>
+    <p class="lead" id="lead">Rândul se scrie în foaia „Semnalele notate de tine” abia după ce îl verifici și apeși „Scrie în jurnal”.</p>
+    <p class="file" id="file-name" hidden></p>
+    <div class="calc" id="calc-box" hidden>
+      <button type="button" id="calc-btn">Calculează rezultatele</button>
+      <p id="calc-text"></p>
+    </div>
+    <nav class="wins" aria-label="Ferestrele jurnalului">
+      <button data-win="notare" aria-current="page">Semnal nou</button>
+      <button data-win="tablou">Tablou</button>
+      <button data-win="tranz">Tranzacții</button>
+      <button data-win="analiza">Analiză</button>
+      <button data-win="compl">De completat</button>
+    </nav>
+  </header>
+
+  <!-- Filtrele comune ale ferestrelor Tablou, Tranzactii si Analiza -->
+  <div class="panel filters" id="flt" hidden></div>
+
+  <!-- Fereastra Tablou -->
+  <div class="win" id="w-tablou" hidden>
+    <div class="kpis" id="tb-kpis"></div>
+    <div class="panel">
+      <div class="frow" style="justify-content: space-between"><h2>Money management, după R total</h2><span class="note" id="tb-note"></span></div>
+      <div id="tb-rows"><p class="loading">Se încarcă tranzacțiile…</p></div>
+      <p class="note">Bara albastră = câștig, portocalie = pierdere, față de linia din mijloc (0R). Apasă pe un money management pentru detalii. Cu mai puțin de ~30 de tranzacții, cifrele sunt încă orientative.</p>
+    </div>
+  </div>
+
+  <!-- Fereastra Tranzactii -->
+  <div class="win" id="w-tranz" hidden>
+    <div class="panel" id="tr-sum"></div>
+    <div id="tr-cards" class="win"><p class="loading">Se încarcă tranzacțiile…</p></div>
+  </div>
+
+  <!-- Fereastra Analiza -->
+  <div class="win" id="w-analiza" hidden>
+    <div class="panel"><div class="frow" id="an-filters"></div></div>
+    <div class="panel">
+      <div class="frow" style="justify-content: space-between"><h2>Curba contului (R adunați, în ordinea închiderii)</h2><strong id="an-total"></strong></div>
+      <svg class="curve" viewBox="0 0 1000 260" role="img" aria-label="Curba contului în R" id="an-curve"></svg>
+      <p class="note" id="an-note"></p>
+    </div>
+    <div class="grid2" id="an-groups"></div>
+    <div class="panel">
+      <h2>Simularea unui cont (prop sau personal)</h2>
+      <p class="note">Regulile le alegi tu aici; pentru o firmă anume, verifică-le pe site-ul ei (se schimbă). Pierderea zilnică se socotește după ziua închiderii.</p>
+      <div class="inputs" id="an-inputs"></div>
+      <div class="kpis" id="an-sim"></div>
+      <p style="margin: 0; font-weight: 600" id="an-verdict"></p>
+    </div>
+  </div>
+
+  <!-- Fereastra De completat -->
+  <div class="win" id="w-compl" hidden>
+    <div class="kpis" id="co-sum"></div>
+    <div class="opts co-flt" id="co-flt"></div>
+    <p class="note">Câmpurile pentru analiză rămase goale. Ce nu e aici (de exemplu prețurile Fib) se schimbă din „Tranzacții” → „Modifică tranzacția”.</p>
+    <div class="grid2" id="co-cards"></div>
+  </div>
+
+  <!-- Fereastra Semnal nou (notarea; tot aici se modifica o tranzactie) -->
+  <div class="win" id="w-notare">
+  <div class="editbar" id="editbar" hidden><span id="edit-text"></span><button class="btn" id="edit-cancel">Renunță la modificare</button></div>
+
+  <section class="q">
+    <h2>Strategie</h2>
+    <div class="opts" data-single="strat">
+      <button class="opt" data-v="KC">KC</button>
+      <button class="opt" data-v="Red Line">Red Line</button>
+      <button class="opt" data-v="3PS 1H">3PS 1H</button>
+      <button class="opt" data-v="3PS 4H">3PS 4H</button>
+      <button class="opt" data-v="Bull Bear">Bull Bear</button>
+    </div>
+  </section>
+
+  <section class="q">
+    <h2>Tip intrare</h2>
+    <div class="opts" data-single="tip">
+      <button class="opt buy" data-v="Buy">Buy</button>
+      <button class="opt sell" data-v="Sell">Sell</button>
+    </div>
+  </section>
+
+  <section class="q">
+    <h2>Data barului de semnal</h2>
+    <div class="row2"><label class="f">Data<input type="date" id="d-semnal"></label></div>
+  </section>
+
+  <section class="q" id="q-ora">
+    <h2>Ora barului de semnal</h2>
+    <div class="row2">
+      <label class="f">Ora<select id="h-semnal"></select></label>
+      <label class="f">Minutul<select id="m-semnal"></select></label>
+    </div>
+  </section>
+
+  <section class="q">
+    <h2>Există confluențe?</h2>
+    <div class="opts" data-single="confDa">
+      <button class="opt" data-v="Da">Da</button>
+      <button class="opt" data-v="Nu">Nu</button>
+    </div>
+    <p class="hint">„Nu” = ai verificat și nu sunt.</p>
+    <div class="opts" data-multi="conf" id="conf-opts" hidden>
+      <button class="opt" data-v="fib">Nivel Fib atins cu wick</button>
+      <button class="opt" data-v="inchis3">Nivel Fib închis peste/sub cu bar de 3 min</button>
+      <button class="opt" data-v="bar">Baruri de semnal pe un time frame mai mare</button>
+      <button class="opt" data-v="inchis">Bar Daily închis peste/sub nivelurile Fib</button>
+    </div>
+  </section>
+
+  <section class="q" id="q-fib" hidden>
+    <h2>Nivel Fib atins cu wick</h2>
+    <p class="hint">Bifează nivelul (rândul) pe Fib-ul tras pe time frame-ul din coloană.</p>
+    <div class="grid-wrap"><table class="grid" id="grid-fib"></table></div>
+  </section>
+
+  <section class="q" id="q-inchis3" hidden>
+    <h2>Nivel Fib închis peste/sub cu bar de 3 min</h2>
+    <p class="hint">Bifează nivelul (rândul) pe Fib-ul tras pe time frame-ul din coloană.</p>
+    <div class="grid-wrap"><table class="grid" id="grid-inchis3"></table></div>
+  </section>
+
+  <section class="q" id="q-bar" hidden>
+    <h2>Baruri de semnal pe un time frame mai mare</h2>
+    <div class="opts" data-multi="bars">
+      <button class="opt" data-v="3PS 1H">3PS 1H</button>
+      <button class="opt" data-v="3PS 4H">3PS 4H</button>
+      <button class="opt" data-v="Bull Bear">Bull Bear</button>
+      <button class="opt" data-v="KC 1H">KC 1H</button>
+      <button class="opt" data-v="KC 4H">KC 4H</button>
+      <button class="opt" data-v="KC Daily">KC Daily</button>
+    </div>
+  </section>
+
+  <section class="q" id="q-inchis" hidden>
+    <h2>Bar Daily închis peste/sub nivelurile Fib</h2>
+    <p class="hint">Bifează nivelul (rândul) pe Fib-ul tras pe time frame-ul din coloană.</p>
+    <div class="grid-wrap"><table class="grid" id="grid-inchis"></table></div>
+  </section>
+
+  <section class="q" id="q-daily" hidden>
+    <h2>Barul Daily după care se calculează managementurile Daily</h2>
+    <p class="hint" id="dconf-hint" hidden>Ai ales mai multe confluențe cu bar Daily: alege la care se referă data.</p>
+    <div class="opts" data-single="dailyConf" id="dconf-opts" hidden></div>
+    <div class="row2"><label class="f">Data barului Daily<input type="date" id="d-daily"></label></div>
+  </section>
+
+  <section class="q">
+    <h2>Tranzacția a fost luată în cont real / Prop?</h2>
+    <div class="opts" data-single="luata">
+      <button class="opt" data-v="Da">Da</button>
+      <button class="opt" data-v="Nu">Nu</button>
+    </div>
+    <div class="row2" id="luata-da" hidden>
+      <label class="f">R obținut în cont real / Prop<input type="number" step="0.01" inputmode="decimal" id="r-real" placeholder="ex. 1.5"></label>
+      <div class="opts" data-multi="deschisa"><button class="opt" data-v="deschisa">Încă deschisă</button></div>
+    </div>
+    <p class="hint" id="motiv-title" hidden>Motivul pentru care tranzacția nu a fost luată în cont real / Prop</p>
+    <div class="opts" data-single="motiv" id="luata-nu" hidden>
+      <button class="opt" data-v="Nu eram la calculator">Nu eram la calculator</button>
+      <button class="opt" data-v="Nu mi-a placut">Nu mi-a plăcut</button>
+      <button class="opt" data-v="Am ezitat">Am ezitat</button>
+      <button class="opt" data-v="Doar pentru back testing">Doar pentru back testing</button>
+      <button class="opt" data-v="Alt motiv">Alt motiv</button>
+    </div>
+    <label class="f" id="motiv-alt" hidden>Ce anume?<input type="text" id="motiv-text" placeholder="scrie motivul"></label>
+  </section>
+
+  <section class="q" id="q-pivot">
+    <h2>Ai folosit alt pivot decât cel standard (<span id="pivot-std">5</span> baruri)?</h2>
+    <p class="hint">Fără pivot și cu pivotul standard se calculează mereu. Alege „da” doar dacă vrei să vezi și alt pivot.</p>
+    <div class="opts" data-single="pivotDa">
+      <button class="opt" data-v="Da">Da</button>
+      <button class="opt" data-v="Nu">Nu</button>
+    </div>
+    <label class="f" id="pivot-in" hidden>Câte baruri are pivotul tău?<input type="number" min="1" step="1" inputmode="numeric" id="pivot-bare" placeholder="ex. 8"></label>
+  </section>
+
+  <section class="q" id="q-fibp">
+    <h2>Există un swing precedent pe care să tragi Fib-ul pentru managementul tranzacției?</h2>
+    <p class="hint">Fib-ul după care se calculează variantele Fib.</p>
+    <div class="opts" data-single="fibDa">
+      <button class="opt" data-v="Da">Da</button>
+      <button class="opt" data-v="Nu">Nu</button>
+    </div>
+    <div class="sub" id="fib-da" hidden>
+    <p class="hint" id="fibtf-title">Time frame-ul pe care e tras Fib-ul. La buy, nivelul 1 e deasupra nivelului 0; la sell, dedesubt.</p>
+    <div class="opts" data-single="fibTf" id="fibtf-opts">
+      <button class="opt" data-v="3 min">3 min</button>
+      <button class="opt" data-v="15 min">15 min</button>
+      <button class="opt" data-v="1H">1H</button>
+      <button class="opt" data-v="4H">4H</button>
+      <button class="opt" data-v="Daily">Daily</button>
+      <button class="opt" data-v="Weekly">Weekly</button>
+      <button class="opt" data-v="Monthly">Monthly</button>
+    </div>
+    <div class="row2" id="fibp-in">
+      <label class="f">Prețul de la nivelul 0<input type="number" step="0.01" inputmode="decimal" id="fib0" placeholder="ex. 48890.90"></label>
+      <label class="f">Prețul de la nivelul 1<input type="number" step="0.01" inputmode="decimal" id="fib1" placeholder="ex. 50076.60"></label>
+    </div>
+    <div class="opts" data-multi="fibLater" id="fibp-later"><button class="opt" data-v="later">Scriu prețurile mai târziu, în foaie</button></div>
+    <p class="hint" id="fibp-later-hint" hidden>Time frame-ul îl poți alege acum sau îl scrii mai târziu în foaie, odată cu prețurile.</p>
+    </div>
+  </section>
+
+  <section class="q">
+    <h2>Încrederea mea în tranzacție (1-5)</h2>
+    <p class="hint">Cât de mult crezi în tranzacție acum, după toată analiza ta: 1 = foarte puțin, 5 = foarte mult. Opțională; o dai după celelalte răspunsuri.</p>
+    <div class="opts" data-single="nota">
+      <button class="opt" data-v="1">1</button>
+      <button class="opt" data-v="2">2</button>
+      <button class="opt" data-v="3">3</button>
+      <button class="opt" data-v="4">4</button>
+      <button class="opt" data-v="5">5</button>
+    </div>
+  </section>
+
+  <section class="q">
+    <h2>Link poză în TradingView</h2>
+    <p class="hint">Opțional.</p>
+    <input type="url" id="link-poza" placeholder="ex. https://www.tradingview.com/x/...">
+  </section>
+
+  <section class="q">
+    <h2>Observații</h2>
+    <p class="hint">Opționale.</p>
+    <input type="text" id="obs" placeholder="scrie aici">
+  </section>
+
+  <button class="go" id="go">Arată rândul</button>
+  <p class="err" id="err" hidden></p>
+
+  <section class="q result" id="result" hidden>
+    <h2>Rândul care intră în „Semnalele notate de tine”</h2>
+    <p class="hint">Doar coloanele care primesc ceva; celelalte rămân goale.</p>
+    <table id="res"></table>
+    <button class="go" id="save">Scrie în jurnal</button>
+    <p class="err" id="dup" hidden></p>
+    <button class="go second" id="save-force" hidden>Scrie oricum</button>
+  </section>
+
+  <section class="q" id="done" hidden>
+    <p class="ok" id="done-text"></p>
+    <button class="go second" id="again">Semnal nou</button>
+  </section>
+  </div>
+</main>
+
+<script>
+// Cheia fisierului (din link-ul paginii, pusa de doGet); orice cerere catre program trece prin api(cheie, functie, argumente)
+var KEY = <?!= JSON.stringify(key) ?>;
+// La fel ca google.script.run, dar trimite cheia: gsRun().withSuccessHandler(f).saveEntry(a) -> api(KEY, "saveEntry", [a])
+function gsRun() {
+  var runner = google.script.run;
+  var proxy = new Proxy({}, {
+    get: function (t, name) {
+      if (name === "withSuccessHandler" || name === "withFailureHandler" || name === "withUserObject") {
+        return function (x) { runner = runner[name](x); return proxy; };
+      }
+      return function () { return runner.api(KEY, name, Array.prototype.slice.call(arguments)); };
+    }
+  });
+  return proxy;
+}
+// Starea raspunsurilor
+var S, fibSel, inchisSel, inchis3Sel, payload = null;
+var LEVELS = ["0.382","0.5","0.618","0.786","0.89","1","1.12","1.272","1.618","2.618"];
+var FIB_TF = ["3 min","15 min","1H","4H","Daily","Weekly","Monthly"];
+var INCHIS_TF = ["Daily","Weekly","Monthly"];
+var CONF_NAMES = { fib: "Nivel Fib atins cu wick", inchis3: "Nivel Fib inchis peste/sub cu bar de 3 min",
+                   bar: "Baruri de semnal pe un time frame mai mare", inchis: "Bar Daily inchis peste/sub nivelurile Fib" };
+function $(id) { return document.getElementById(id); }
+function pad(n) { return String(n).padStart(2, "0"); }
+function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+
+function resetState() {
+  S = { strat: null, tip: null, confDa: null, conf: new Set(), bars: new Set(), dailyConf: null, deschisa: new Set(),
+        pivotDa: null, fibDa: null, fibLater: new Set(), fibTf: null, luata: null, motiv: null, nota: null };
+  fibSel = new Set(); inchisSel = new Set(); inchis3Sel = new Set();
+}
+resetState();
+
+// Grila: randuri = niveluri, coloane = timeframe-uri
+function buildGrid(table, tfs, getStore, prefix) {
+  var h = "<thead><tr><th></th>" + tfs.map(function (t) { return "<th scope=\"col\">" + prefix + t + "</th>"; }).join("") + "</tr></thead><tbody>";
+  LEVELS.forEach(function (l) {
+    h += "<tr><th class=\"lvl\" scope=\"row\">" + l + "</th>" + tfs.map(function (t) {
+      return "<td><button class=\"cell\" aria-pressed=\"false\" aria-label=\"" + prefix + t + " " + l + "\" data-k=\"" + t + "|" + l + "\"></button></td>";
+    }).join("") + "</tr>";
+  });
+  table.innerHTML = h + "</tbody>";
+  table.addEventListener("click", function (e) {
+    var b = e.target.closest(".cell"); if (!b) return;
+    var store = getStore(), k = b.dataset.k, on = !store.has(k);
+    if (on) store.add(k); else store.delete(k);
+    b.setAttribute("aria-pressed", on);
+    refresh(); changed();
+  });
+}
+buildGrid($("grid-fib"), FIB_TF, function () { return fibSel; }, "");
+buildGrid($("grid-inchis"), INCHIS_TF, function () { return inchisSel; }, "Fib ");
+buildGrid($("grid-inchis3"), FIB_TF, function () { return inchis3Sel; }, "");
+
+// Butoane cu o singura alegere
+document.querySelectorAll("[data-single]").forEach(function (box) { box.addEventListener("click", function (e) {
+  var b = e.target.closest(".opt"); if (!b) return;
+  var key = box.dataset.single, same = S[key] === b.dataset.v;
+  S[key] = same ? null : b.dataset.v;
+  box.querySelectorAll(".opt").forEach(function (o) { o.setAttribute("aria-pressed", o === b && !same); });
+  refresh(); changed();
+}); });
+// Butoane cu mai multe alegeri
+document.querySelectorAll("[data-multi]").forEach(function (box) { box.addEventListener("click", function (e) {
+  var b = e.target.closest(".opt"); if (!b) return;
+  var set = S[box.dataset.multi], v = b.dataset.v;
+  if (set.has(v)) set.delete(v); else set.add(v);
+  box.querySelectorAll(".opt").forEach(function (o) { o.setAttribute("aria-pressed", set.has(o.dataset.v)); });
+  refresh(); changed();
+}); });
+document.querySelectorAll("input, select").forEach(function (el) { el.addEventListener("input", changed); });
+
+// Ora 0-23 si minutul din 3 in 3 (la 3PS doar 00)
+$("h-semnal").innerHTML = '<option value="">--</option>' + Array.from({length: 24}, function (_, i) { return "<option>" + pad(i) + "</option>"; }).join("");
+function fillMinutes(step) {
+  var keep = $("m-semnal").value;
+  $("m-semnal").innerHTML = '<option value="">--</option>' + Array.from({length: 60 / step}, function (_, i) { return "<option>" + pad(i * step) + "</option>"; }).join("");
+  if ([].some.call($("m-semnal").options, function (o) { return o.value === keep; })) $("m-semnal").value = keep;
+}
+function setToday() {
+  var t = new Date();
+  $("d-semnal").value = t.getFullYear() + "-" + pad(t.getMonth() + 1) + "-" + pad(t.getDate());
+}
+var lastStep = 3;
+fillMinutes(3);
+setToday();
+// Doar vizualizare: adevarat pana cand serverul spune ca pagina e deschisa de proprietar
+var VIEW_ONLY = true, viewTimer = 0;
+// La un buton care ar scrie: in modul vizualizare arata mesajul de jos si intoarce true (actiunea se opreste)
+function viewOnlyStop() {
+  if (!VIEW_ONLY) return false;
+  $("view-msg").classList.add("on");
+  clearTimeout(viewTimer);
+  viewTimer = setTimeout(function () { $("view-msg").classList.remove("on"); }, 3500);
+  return true;
+}
+// Numele fisierului in care scrie pagina si pivotul standard (B5 in "Setari si informatii utile"; 5 pana raspunde tabelul)
+gsRun().withSuccessHandler(function (info) {
+  if (!info) return;
+  VIEW_ONLY = !info.owner;
+  if (!info.owner) {
+    $("file-name").textContent = "Doar vizualizare: poți vedea paginile și notarea, dar nu se poate scrie nimic în jurnal." +
+      (info.why ? " (Motiv: " + info.why + ")" : "");
+    $("file-name").classList.add("view");
+    $("file-name").hidden = false;
+  } else if (info.file) {
+    $("file-name").textContent = "Scrie în: " + info.file;
+    $("file-name").classList.toggle("work", /fisierul de lucru/i.test(info.file));
+    $("file-name").hidden = false;
+  }
+  if (+info.pivot >= 1) $("pivot-std").textContent = info.pivot;
+  if (info.owner) { $("calc-box").hidden = false; showCalc(info.calc); }
+}).getPageInfo();
+
+// Butonul "Calculeaza": lasa cererea in fisier; programul de calcul de pe calculatorul tau o vede in cel mult
+// un minut (daca e pornit) si scrie rezultatele. Starea se reciteste la 20 de secunde cat timp e o cerere.
+var calcTimer = 0;
+function ago(ms) {
+  var m = Math.round(ms / 60000);
+  if (m < 1) return "acum câteva secunde";
+  if (m < 60) return "acum " + m + (m === 1 ? " minut" : " minute");
+  var h = Math.round(m / 60);
+  return h < 24 ? "acum " + h + (h === 1 ? " oră" : " ore") : "acum " + Math.round(h / 24) + " zile";
+}
+function showCalc(c) {
+  clearTimeout(calcTimer);
+  if (!c) return;
+  var pcOn = c.seen && c.now - c.seen < 3 * 60000;
+  var t;
+  if (c.requested) {
+    t = "Cerere trimisă " + ago(c.now - c.requested) + ". " + (pcOn
+      ? "Programul de calcul de pe calculatorul tău lucrează la ea."
+      : "Calculul pornește când calculatorul tău este pornit și programul de calcul merge.");
+    calcTimer = setTimeout(function () { gsRun().withSuccessHandler(showCalc).getCalcStatus(); }, 20000);
+  } else if (c.done) {
+    t = "Ultimul calcul: " + ago(c.now - c.done.at) + ". " + c.done.text;
+  } else {
+    t = "Încă nu ai calculat rezultatele.";
+  }
+  if (!pcOn) t += " Programul de calcul " + (c.seen ? "a fost văzut ultima dată " + ago(c.now - c.seen) + "." : "nu a fost încă văzut.");
+  $("calc-text").textContent = t;
+  $("calc-btn").disabled = !!c.requested;
+}
+$("calc-btn").addEventListener("click", function () {
+  $("calc-btn").disabled = true;
+  gsRun().withSuccessHandler(showCalc).withFailureHandler(function (e) {
+    $("calc-btn").disabled = false;
+    $("calc-text").textContent = "Cererea nu s-a putut trimite: " + e.message;
+  }).requestCalculation();
+});
+
+// Confluentele cu bar Daily (doar KC si Red Line): [valoarea din foaie, textul din pagina]
+var DAILY_CONF = [["Bull Bear", "Bull Bear"], ["KC Daily", "KC Daily"],
+                  ["Bar Daily inchis peste/sub nivelurile Fib", "Bar Daily închis peste/sub nivelurile Fib"]];
+function dailyConfs() {
+  var m3 = S.strat === "KC" || S.strat === "Red Line";
+  if (!m3 || S.confDa !== "Da") return [];
+  return DAILY_CONF.filter(function (d) {
+    if (d[0] === "Bar Daily inchis peste/sub nivelurile Fib") return S.conf.has("inchis") && inchisSel.size > 0;
+    return S.conf.has("bar") && S.bars.has(d[0]);
+  });
+}
+
+// Arata doar intrebarile care se potrivesc raspunsurilor
+var lastDailyKey = "";
+function refresh() {
+  var s = S.strat, daily = s === "Bull Bear", m3 = s === "KC" || s === "Red Line";
+  var conf = S.confDa === "Da";
+  $("conf-opts").hidden = !conf;
+  $("q-fib").hidden = !(conf && S.conf.has("fib"));
+  $("q-inchis3").hidden = !(conf && S.conf.has("inchis3"));
+  $("q-bar").hidden = !(conf && S.conf.has("bar"));
+  $("q-inchis").hidden = !(conf && S.conf.has("inchis"));
+  $("q-ora").hidden = daily;
+  // barul Daily: doar cand e aleasa o confluenta cu bar Daily; la mai multe, alegi la care se refera data
+  var dl = dailyConfs(), key = dl.map(function (d) { return d[0]; }).join("|");
+  $("q-daily").hidden = !dl.length;
+  if (key !== lastDailyKey) {
+    lastDailyKey = key;
+    if (!dl.some(function (d) { return d[0] === S.dailyConf; })) S.dailyConf = null;
+    $("dconf-opts").innerHTML = dl.map(function (d) {
+      return "<button class=\"opt\" data-v=\"" + esc(d[0]) + "\" aria-pressed=\"" + (d[0] === S.dailyConf) + "\">" + esc(d[1]) + "</button>";
+    }).join("");
+  }
+  $("dconf-opts").hidden = $("dconf-hint").hidden = dl.length < 2;
+  $("q-pivot").hidden = !m3;
+  $("pivot-in").hidden = S.pivotDa !== "Da";
+  $("q-fibp").hidden = !m3;
+  $("fib-da").hidden = S.fibDa !== "Da";
+  $("fibp-in").hidden = S.fibLater.has("later");
+  $("fibp-later-hint").hidden = !S.fibLater.has("later");
+  $("luata-da").hidden = S.luata !== "Da";
+  $("luata-nu").hidden = $("motiv-title").hidden = S.luata !== "Nu";
+  $("motiv-alt").hidden = !(S.luata === "Nu" && S.motiv === "Alt motiv");
+  $("r-real").disabled = S.deschisa.has("deschisa");
+  var step = (s === "3PS 1H" || s === "3PS 4H") ? 60 : 3;
+  if (step !== lastStep) { fillMinutes(step); lastStep = step; }
+}
+refresh();
+
+// Orice schimbare dupa "Arata randul" ascunde randul vechi, ca sa nu se scrie altceva decat s-a vazut
+function changed() {
+  if (!$("result").hidden) { $("result").hidden = true; payload = null; }
+}
+
+// Grila -> {nivel: [timeframe-uri]}
+function gridCells(store, tfs) {
+  var o = {};
+  LEVELS.forEach(function (l) {
+    var t = tfs.filter(function (x) { return store.has(x + "|" + l); });
+    if (t.length) o[l] = t;
+  });
+  return o;
+}
+function fmtDate(v) { return v ? v.split("-").reverse().join(".") : ""; }
+
+$("go").addEventListener("click", function () {
+  var s = S.strat, daily = s === "Bull Bear", m3 = s === "KC" || s === "Red Line";
+  var motivText = $("motiv-text").value.trim();
+  var miss = [];
+  if (!s) miss.push("Strategie");
+  if (!S.tip) miss.push("Tip intrare");
+  var conf = S.confDa === "Da";
+  if (!S.confDa) miss.push("Există confluențe? (Da sau Nu)");
+  if (conf && !S.conf.size) miss.push("măcar o confluență (sau „Nu”)");
+  if (!$("d-semnal").value) miss.push("Data barului de semnal");
+  if (!daily && (!$("h-semnal").value || !$("m-semnal").value)) miss.push("Ora barului de semnal");
+  var dl = dailyConfs(), dconf = dl.length === 1 ? dl[0][0] : S.dailyConf;
+  if (dl.length > 1 && !dconf) miss.push("la ce confluență se referă barul Daily");
+  if (dl.length && !$("d-daily").value) miss.push("Data barului Daily");
+  if (!S.luata) miss.push("Tranzacția a fost luată în cont real / Prop?");
+  if (S.luata === "Nu" && !S.motiv) miss.push("Motivul pentru care tranzacția nu a fost luată");
+  if (S.luata === "Nu" && S.motiv === "Alt motiv" && !motivText) miss.push("ce anume (la „Alt motiv”)");
+  if (S.luata === "Da" && !S.deschisa.has("deschisa") && $("r-real").value === "") miss.push("R obținut în cont real / Prop (sau „Încă deschisă”)");
+  var piv = $("pivot-bare").value.trim();
+  if (m3 && !S.pivotDa) miss.push("Ai folosit alt pivot decât cel standard? (Da sau Nu)");
+  if (m3 && S.pivotDa === "Da" && !/^[1-9]\d*$/.test(piv)) miss.push("câte baruri are pivotul tău (un număr întreg) sau „Nu” la alt pivot");
+  if (m3 && !S.fibDa) miss.push("Există un swing precedent pe care să tragi Fib-ul? (Da sau Nu)");
+  var noFib = S.fibDa === "Nu", later = S.fibDa === "Da" && S.fibLater.has("later"), f0 = $("fib0").value.trim(), f1 = $("fib1").value.trim();
+  if (m3 && S.fibDa === "Da" && !later) {
+    if (!S.fibTf) miss.push("Time frame-ul Fib-ului");
+    if (!(+f0 > 0) || !(+f1 > 0)) miss.push("Prețurile Fib-ului (nivelul 0 și 1) sau „Scriu prețurile mai târziu, în foaie”");
+    else if (S.tip && (S.tip === "Buy" ? +f1 <= +f0 : +f1 >= +f0)) miss.push("Prețurile Fib-ului: la " + S.tip + " prețul de la 1 trebuie să fie " + (S.tip === "Buy" ? "peste" : "sub") + " cel de la 0");
+  }
+  if (conf && S.conf.has("fib") && !fibSel.size) miss.push("măcar un nivel Fib");
+  if (conf && S.conf.has("inchis3") && !inchis3Sel.size) miss.push("măcar un nivel închis cu bar 3 min");
+  if (conf && S.conf.has("bar") && !S.bars.size) miss.push("măcar un bar de semnal");
+  if (conf && S.conf.has("inchis") && !inchisSel.size) miss.push("măcar un nivel la barul închis");
+  if (miss.length) {
+    $("err").textContent = "Nu se poate trimite. " + (miss.length === 1 ? "Lipsește: " : "Lipsesc: ") + miss.join("; ") + ".";
+    $("err").hidden = false; $("result").hidden = true;
+    $("err").scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+  $("err").hidden = true;
+
+  payload = {
+    strat: s, tip: S.tip, date: $("d-semnal").value,
+    time: daily ? "" : $("h-semnal").value + ":" + $("m-semnal").value,
+    daily: dl.length ? $("d-daily").value : "",
+    dailyConf: dl.length ? dconf : "",
+    conf: !conf ? "Niciuna" : ["fib", "inchis3", "bar", "inchis"].filter(function (c) { return S.conf.has(c); }).map(function (c) { return CONF_NAMES[c]; }).join(", "),
+    bars: conf && S.conf.has("bar") ? Array.from(S.bars).join(", ") : "",
+    grids: {
+      fib: conf && S.conf.has("fib") ? gridCells(fibSel, FIB_TF) : {},
+      inchis: conf && S.conf.has("inchis") ? gridCells(inchisSel, INCHIS_TF) : {},
+      inchis3: conf && S.conf.has("inchis3") ? gridCells(inchis3Sel, FIB_TF) : {}
+    },
+    luata: S.luata,
+    motiv: S.luata === "Nu" ? (S.motiv === "Alt motiv" ? "Alt motiv: " + motivText : S.motiv) : "",
+    rreal: S.luata === "Da" && !S.deschisa.has("deschisa") ? $("r-real").value : "",
+    pivot: m3 && S.pivotDa === "Da" ? piv : "",
+    fibNone: m3 && noFib,
+    fibTf: m3 && !noFib ? (S.fibTf || "") : "",
+    fibLater: m3 && later,
+    fib0: m3 && !noFib && !later ? f0 : "",
+    fib1: m3 && !noFib && !later ? f1 : "",
+    nota: S.nota || "",
+    link: $("link-poza").value.trim(),
+    obs: $("obs").value.trim()
+  };
+
+  // Ce se vede = ce se scrie (aceleasi nume de coloane ca in foaia de semnale)
+  var strat = { "KC": ["KC", ""], "Red Line": ["Red Line", ""], "3PS 1H": ["3PS", "1H"], "3PS 4H": ["3PS", "4H"], "Bull Bear": ["Bull Bear", ""] }[s];
+  var cols = [["Strategie", strat[0]]];
+  if (strat[1]) cols.push(["Time frame semnal 3PS", strat[1]]);
+  cols.push(["Tip intrare", S.tip], ["Data barului de semnal", fmtDate(payload.date)]);
+  if (!daily) cols.push(["Ora barului de semnal", payload.time]);
+  if (payload.daily) cols.push(["Data barului Daily dupa care se calculeaza managementurile Daily", fmtDate(payload.daily)],
+                               ["Confluenta barului Daily dupa care se calculeaza managementurile Daily", payload.dailyConf]);
+  [["fib", "Nivel Fib atins cu wick"], ["inchis", "Bar Daily inchis peste/sub nivelurile Fib"], ["inchis3", "Nivel Fib inchis peste/sub cu bar de 3 min"]].forEach(function (g) {
+    var cells = payload.grids[g[0]];
+    LEVELS.forEach(function (l) { if (cells[l]) cols.push([g[1] + " [" + l + "]", cells[l].join(", ")]); });
+  });
+  cols.push(["Confluente", payload.conf]);
+  if (payload.bars) cols.push(["Baruri de semnal pe un time frame mai mare", payload.bars]);
+  cols.push(["Tranzactia a fost luata in cont real / Prop?", payload.luata]);
+  if (payload.motiv) cols.push(["Motivul pentru care tranzactia nu a fost luata in cont real / Prop", payload.motiv]);
+  if (payload.luata === "Da") cols.push(["R obtinut in cont real / Prop", payload.rreal === "" ? "gol (Încă deschisă)" : payload.rreal]);
+  if (payload.pivot) cols.push(["Baruri folosite ca pivot (gol = standard, 5 baruri)", payload.pivot]);
+  if (m3 && noFib) cols.push(["Time frame-ul pe care e tras Fib-ul pentru management", "Nu exista Fib pentru management"]);
+  else if (m3) cols.push(["Time frame-ul pe care e tras Fib-ul pentru management", payload.fibTf || "gol (îl scrii mai târziu în foaie)"]);
+  if (m3 && later) cols.push(["Pretul de la nivelul 0 / nivelul 1 al Fib-ului pentru management", "gol (le scrii mai târziu în foaie)"]);
+  if (payload.fib0) cols.push(["Pretul de la nivelul 0 al Fib-ului pentru management", payload.fib0], ["Pretul de la nivelul 1 al Fib-ului pentru management", payload.fib1]);
+  if (payload.nota) cols.push(["Increderea mea in tranzactie (1-5)", payload.nota]);
+  if (payload.link) cols.push(["Link poza in TradingView", payload.link]);
+  if (payload.obs) cols.push(["Observatii", payload.obs]);
+  $("res").innerHTML = cols.map(function (c) { return "<tr><td>" + esc(c[0]) + "</td><td>" + esc(c[1]) + "</td></tr>"; }).join("");
+  $("dup").hidden = $("save-force").hidden = true;
+  $("save").disabled = false;
+  $("result").hidden = false;
+  $("result").scrollIntoView({ behavior: "smooth" });
+});
+
+// Scrierea: o singura data; la un semnal deja scris intreaba inainte
+function save(force) {
+  if (!payload) return;
+  if (viewOnlyStop()) return;
+  $("save").disabled = $("save-force").disabled = true;
+  $("dup").hidden = true;
+  if (editId) {
+    // Modificarea unei tranzactii: acelasi rand din foaie, acelasi id
+    gsRun()
+      .withSuccessHandler(function (r) {
+        $("result").hidden = true;
+        var t = "Modificat în „Semnalele notate de tine”, pe rândul " + r.row + ".";
+        if (r.recalc) t += " Rezultatele ei se recalculează de la zero la următoarea completare a rezultatelor.";
+        else if (r.fib) t += " Variantele Fib se recalculează la următoarea completare a rezultatelor.";
+        else if (r.hasResults) t += " Rezultatele nu se schimbă (câmpurile schimbate nu intră în calcul).";
+        $("done-text").textContent = t;
+        $("done").hidden = false;
+        $("done").scrollIntoView({ behavior: "smooth" });
+        payload = null; journal = null;
+        setEdit(null);
+      })
+      .withFailureHandler(function (e) {
+        $("save").disabled = false;
+        $("dup").textContent = "Nu s-a schimbat nimic: " + (e && e.message ? e.message : e);
+        $("dup").hidden = false;
+      })
+      .updateEntry(editId, payload);
+    return;
+  }
+  gsRun()
+    .withSuccessHandler(function (r) {
+      $("save-force").disabled = false;
+      if (r && r.duplicate) {
+        $("dup").textContent = "Semnalul acesta există deja în „Semnalele notate de tine”, pe rândul " + r.duplicate + ". Îl scriu încă o dată doar dacă apeși „Scrie oricum”.";
+        $("dup").hidden = $("save-force").hidden = false;
+        return;
+      }
+      $("result").hidden = true;
+      $("done-text").textContent = "Scris în „Semnalele notate de tine”, pe rândul " + r.row + ".";
+      $("done").hidden = false;
+      $("done").scrollIntoView({ behavior: "smooth" });
+      payload = null; journal = null;
+    })
+    .withFailureHandler(function (e) {
+      $("save").disabled = $("save-force").disabled = false;
+      $("dup").textContent = "Nu s-a scris nimic: " + (e && e.message ? e.message : e);
+      $("dup").hidden = false;
+    })
+    .saveEntry(payload, force);
+}
+$("save").addEventListener("click", function () { save(false); });
+$("save-force").addEventListener("click", function () { save(true); });
+
+// Semnal nou: totul gol, data = azi
+function clearForm() {
+  resetState();
+  document.querySelectorAll("#w-notare .opt, #w-notare .cell").forEach(function (b) { b.setAttribute("aria-pressed", false); });
+  document.querySelectorAll("#w-notare input").forEach(function (i) { i.value = ""; });
+  $("h-semnal").value = ""; $("m-semnal").value = "";
+  setToday();
+  $("done").hidden = true; $("result").hidden = true; $("err").hidden = true;
+  payload = null;
+  refresh();
+}
+$("again").addEventListener("click", function () {
+  setEdit(null);
+  clearForm();
+  window.scrollTo(0, 0);
+});
+
+// ---------------------------------------------------------------- Modifica tranzactia
+// editId = id-ul tranzactiei modificate (textul din tabel); null = semnal nou
+var editId = null;
+function setEdit(info) {
+  editId = info ? info.id : null;
+  $("editbar").hidden = !info;
+  if (info) $("edit-text").textContent = "Modifici tranzacția " + info.label + " (rândul " + info.row + " din „Semnalele notate de tine”).";
+  $("save").textContent = info ? "Scrie modificarea" : "Scrie în jurnal";
+  $("title").textContent = info ? "Modifici tranzacția · US30" : WIN_TEXT.notare[0];
+}
+$("edit-cancel").addEventListener("click", function () { setEdit(null); clearForm(); showWin("tranz"); });
+
+// Apasa butoanele si completeaza campurile dupa raspunsurile citite din foaie (rowToPayload din Ferestre.js)
+function pressSingle(key, v) {
+  S[key] = v || null;
+  document.querySelectorAll('[data-single="' + key + '"] .opt').forEach(function (o) { o.setAttribute("aria-pressed", !!v && o.dataset.v === v); });
+}
+function pressMulti(key, values) {
+  S[key] = new Set(values);
+  document.querySelectorAll('[data-multi="' + key + '"] .opt').forEach(function (o) { o.setAttribute("aria-pressed", S[key].has(o.dataset.v)); });
+}
+function applyPayload(p) {
+  clearForm();
+  pressSingle("strat", p.strat);
+  pressSingle("tip", p.tip);
+  refresh();
+  $("d-semnal").value = p.date || "";
+  if (p.time) { $("h-semnal").value = p.time.slice(0, 2); $("m-semnal").value = p.time.slice(3, 5); }
+  pressSingle("confDa", p.confDa);
+  var back = {}; Object.keys(CONF_NAMES).forEach(function (k) { back[CONF_NAMES[k]] = k; });
+  pressMulti("conf", (p.confList || []).map(function (n) { return back[n]; }).filter(Boolean));
+  pressMulti("bars", p.bars || []);
+  // grilele: "nivel -> [time frame-uri]" inapoi in bife
+  [["fib", fibSel], ["inchis", inchisSel], ["inchis3", inchis3Sel]].forEach(function (g) {
+    var cells = (p.grids && p.grids[g[0]]) || {};
+    Object.keys(cells).forEach(function (l) { cells[l].forEach(function (tf) { g[1].add(tf + "|" + l); }); });
+    document.querySelectorAll("#grid-" + g[0] + " .cell").forEach(function (b) { b.setAttribute("aria-pressed", g[1].has(b.dataset.k)); });
+  });
+  refresh();
+  if (p.dailyConf) { S.dailyConf = p.dailyConf; lastDailyKey = "x"; refresh(); }
+  $("d-daily").value = p.daily || "";
+  pressSingle("luata", p.luata);
+  if (p.luata === "Da" && p.rreal === "") pressMulti("deschisa", ["deschisa"]);
+  $("r-real").value = p.rreal || "";
+  pressSingle("motiv", p.motiv);
+  $("motiv-text").value = p.motivText || "";
+  pressSingle("pivotDa", p.strat === "KC" || p.strat === "Red Line" ? (p.pivot ? "Da" : "Nu") : null);
+  $("pivot-bare").value = p.pivot || "";
+  pressSingle("fibDa", p.fibDa);
+  pressSingle("fibTf", p.fibTf);
+  pressMulti("fibLater", p.fibLater ? ["later"] : []);
+  $("fib0").value = p.fib0 || ""; $("fib1").value = p.fib1 || "";
+  pressSingle("nota", p.nota);
+  $("link-poza").value = p.link || "";
+  $("obs").value = p.obs || "";
+  refresh();
+}
+function editTrade(t) {
+  showWin("notare");
+  $("err").hidden = false; $("err").textContent = "Se citește tranzacția din foaie…";
+  gsRun()
+    .withSuccessHandler(function (p) {
+      $("err").hidden = true;
+      applyPayload(p);
+      setEdit({ id: t.id, row: p.row, label: t.s + " " + t.tip + ", " + t.data + (t.ora ? " " + t.ora : "") });
+      window.scrollTo(0, 0);
+    })
+    .withFailureHandler(function (e) { $("err").textContent = "Nu pot citi tranzacția: " + (e && e.message ? e.message : e); })
+    .getEntry(t.id);
+}
+
+// ---------------------------------------------------------------- Ferestrele
+var WIN_TEXT = {
+  notare: ["Semnal nou · US30", "Rândul se scrie în foaia „Semnalele notate de tine” abia după ce îl verifici și apeși „Scrie în jurnal”."],
+  tablou: ["Tabloul de bord", "Jurnal back testing US30 · tranzacțiile tale"],
+  tranz: ["Tranzacțiile", "Jurnal back testing US30 · tranzacțiile tale"],
+  analiza: ["Analiză", "Jurnal back testing US30 · tranzacțiile tale"],
+  compl: ["Ce mai ai de completat", "Jurnal back testing US30 · tranzacțiile tale"]
+};
+var curWin = "notare", journal = null, loadingJournal = false;
+function showWin(w) {
+  curWin = w;
+  document.body.dataset.win = w;
+  ["notare", "tablou", "tranz", "analiza", "compl"].forEach(function (x) { $("w-" + x).hidden = x !== w; });
+  document.querySelectorAll("nav.wins button").forEach(function (b) { b.setAttribute("aria-current", b.dataset.win === w ? "page" : "false"); });
+  $("title").textContent = editId && w === "notare" ? "Modifici tranzacția · US30" : WIN_TEXT[w][0];
+  $("lead").textContent = WIN_TEXT[w][1];
+  $("flt").hidden = ["tablou", "tranz", "analiza"].indexOf(w) < 0;
+  if (w !== "notare") loadJournal();
+}
+document.querySelectorAll("nav.wins button").forEach(function (b) { b.addEventListener("click", function () { showWin(b.dataset.win); }); });
+
+function loadJournal() {
+  if (journal) { render(); return; }
+  if (loadingJournal) return;
+  loadingJournal = true;
+  gsRun()
+    .withSuccessHandler(function (d) { loadingJournal = false; journal = d; prepJournal(d); render(); })
+    .withFailureHandler(function (e) {
+      loadingJournal = false;
+      ["tb-rows", "tr-cards", "co-cards"].forEach(function (id) { $(id).innerHTML = '<p class="err">Nu pot citi jurnalul: ' + esc(e && e.message ? e.message : e) + "</p>"; });
+    })
+    .getJournalData();
+}
+function render() {
+  if (!journal) return;
+  if (!$("flt").hidden) renderFilters();
+  if (curWin === "tablou") renderTablou();
+  if (curWin === "tranz") renderTranz();
+  if (curWin === "analiza") renderAnaliza();
+  if (curWin === "compl") renderCompl();
+}
+
+// Starea ferestrelor (filtrele comune sunt in F, mai jos)
+var V = { open: "", trOpen: {}, trTab: {}, anMm: "", cap: 100000, risk: 1, daily: 5, maxl: 10, target: 10, coNota: {} };
+var STRATS = ["KC", "Red Line", "3PS 1H", "3PS 4H", "Bull Bear"];
+// R-ul pentru celulele care raman goale cand nu e nimic (tabelul money management-urilor, faptele tranzactiei)
+function fmtR0(r) { return r === "" || r == null ? "" : fmtR(r); }
+// nota de deasupra faptelor unei tranzactii: campurile goale nu se arata
+var EMPTY_NOTE = "Se arată doar ce există pentru această tranzacție. O informație care lipsește nu a fost notată sau nu se aplică.";
+// Confluentele unei tranzactii, pe categorii, cu ce a fost bifat scris mic sub fiecare (ex. 0.618: 4H, Daily)
+function confDetailsHtml(t) {
+  return t._conf.map(function (c) {
+    var g = CONF_ORDER.filter(function (k) { return CONF_NAMES[k] === c; })[0], det = "";
+    if (g === "bar") det = String(t.bars || "");
+    else if (g && t.grids && t.grids[g]) det = LEVELS.filter(function (l) { return t.grids[g][l]; }).map(function (l) {
+      return l + ": " + (g === "inchis" ? String(t.grids[g][l]).split(", ").map(function (x) { return "Fib " + x; }).join(", ") : t.grids[g][l]); }).join(" · ");
+    return '<span class="cline">' + esc(confShow(c)) + (det ? "<small>" + esc(det) + "</small>" : "") + "</span>";
+  }).join("");
+}
+function fmtR(r) { return typeof r === "number" ? (r > 0 ? "+" : "") + r.toFixed(2) + "R" : (r === "" || r == null ? "—" : String(r)); }
+// "02.12.2026 17:30" -> text care se sorteaza dupa timp
+function sortKey(s) { s = String(s || ""); return s.slice(6, 10) + s.slice(3, 5) + s.slice(0, 2) + s.slice(11); }
+// R-urile unui money management (dupa nume), pe tranzactiile date, cu filtrul de cont
+function mmValues(trades, name, acc) {
+  var out = [];
+  trades.forEach(function (t) {
+    t.mm.forEach(function (m) {
+      if (m[0] !== name) return;
+      var r = acc === "Intraday" ? m[3] : m[1];
+      var okChain = acc === "Toate" || m[5] === "Ambele" || m[5] === acc;
+      if (typeof r === "number" && okChain) out.push({ r: r, c: m[2], t: t, n: m[6] });
+    });
+  });
+  out.sort(function (a, b) { return sortKey(a.c) < sortKey(b.c) ? -1 : 1; });
+  return out;
+}
+function mmNames(trades) {
+  var seen = {}, list = [];
+  trades.forEach(function (t) { t.mm.forEach(function (m) { if (!seen[m[0]]) { seen[m[0]] = 1; list.push(m[0]); } }); });
+  return list;
+}
+function barHtml(v, maxAbs) {
+  var w = Math.abs(v) / maxAbs * 50;
+  return '<span class="bar0"><span class="fill" style="left:' + (v >= 0 ? 50 : 50 - w).toFixed(1) + "%;width:" + w.toFixed(1) +
+    "%;background:" + (v >= 0 ? "#5b8def" : "#e0773c") + '"></span><span class="mid"></span></span>';
+}
+
+// ---- Filtrele comune ale ferestrelor Tablou, Tranzactii si Analiza
+// Fiecare filtru e o lista de valori alese; lista goala = toate. Ora: sesiunile si orele alese se aduna (trece o
+// tranzactie dintr-o sesiune aleasa SAU dintr-o ora aleasa). Confluentele: tranzactia le are pe toate cele alese
+// (poate avea si altele). Ora = ora barului de semnal, ora Romaniei.
+// Sesiunile New York merg dupa ceasul New York-ului: in saptamanile in care ora se schimba acolo in alta zi decat
+// la noi, se muta cu o ora mai devreme (Deschiderea New York e mereu 9:30 - 11:00 ora New York).
+var SESSIONS = [
+  ["Deschiderea Londrei", "09:00 – 11:00"],
+  ["Înainte de New York", "11:00 – 16:30"],
+  ["Deschiderea New York", "16:30 – 18:00"],
+  ["Prânzul New York", "18:00 – 20:00"],
+  ["După-amiaza New York", "20:00 – 23:00"],
+  ["Asia", "23:00 – 09:00"]
+];
+var DAYS = ["Luni", "Marți", "Miercuri", "Joi", "Vineri", "Sâmbătă", "Duminică"];
+var NO_CONF = "Fără confluențe", NO_NOTA = "Necompletată";
+var FKEYS = ["strat", "tip", "sess", "ore", "conf", "zi", "luata", "incr", "noapte", "mm", "sl"];
+// Money management: numele din foaie = ce face (grupele de mai jos) + unde e SL-ul (filtrul "SL")
+var SL_KINDS = [[" cu SL pe barul de semnal", "SL pe barul de semnal"], [" cu pivot standard (5 baruri)", "SL cu pivot standard (5 baruri)"],
+                [" cu pivot schimbat", "SL cu pivot schimbat"]];
+// grupele filtrului; la Daily si Fibonacci numele din foaie incep cu grupa ("Daily: ", "Fibonacci: "), care sub
+// titlul grupei nu se mai scrie (mmShort)
+var MM_GROUPS = [["TP 1", /^TP 1\b/], ["TP 2", /^TP 2\b/], ["TP 3", /^TP 3\b/], ["Trailing", /^Trailing/],
+                 ["Management pe barul Daily", /^Daily: /], ["Management pe nivelurile Fibonacci", /^Fibonacci: /]];
+// numele de dinainte de 03.12.2026, din filtrele salvate atunci -> numele de acum
+var MM_RENAMED = {
+  "BE la 1R in 3 min, apoi trailing pe R Daily": "Daily: BE la 1R pe 3 min, apoi trailing cu R-ul Daily",
+  "BE la 1R in 3 min, apoi TP la 1R Daily": "Daily: BE la 1R pe 3 min, apoi TP la 1R Daily",
+  "Fib: BE la 1R, TP fix la nivelul 0.786": "Fibonacci: BE la 1R · TP la 0.786",
+  "Fib: BE la 1R, TP fix la nivelul 1.272": "Fibonacci: BE la 1R · TP la 1.272",
+  "Fib: BE la 1R, apoi trailing cu barurile de semnal de pe nivelurile Fib": "Fibonacci: BE la 1R · trailing pe barurile de semnal Fib",
+  "Fib: BE la nivelul 0.382 (daca e la cel putin 0.75R), TP fix la nivelul 0.786": "Fibonacci: BE la 0.382 · TP la 0.786",
+  "Fib: BE la nivelul 0.382 (daca e la cel putin 0.75R), TP fix la nivelul 1.272": "Fibonacci: BE la 0.382 · TP la 1.272",
+  "Fib: BE la nivelul 0.382 (daca e la cel putin 0.75R), apoi trailing cu barurile de semnal de pe nivelurile Fib": "Fibonacci: BE la 0.382 · trailing pe barurile de semnal Fib"
+};
+function mmShort(base) { return String(base).replace(/^(Daily|Fibonacci): /, ""); }
+function splitMm(name) {
+  for (var i = 0; i < SL_KINDS.length; i++) {
+    var s = SL_KINDS[i][0];
+    if (name.slice(-s.length) === s) return { base: name.slice(0, -s.length), sl: SL_KINDS[i][1] };
+  }
+  return { base: name, sl: SL_KINDS[0][1] };
+}
+function mmGroup(base) { for (var i = 0; i < MM_GROUPS.length; i++) if (MM_GROUPS[i][1].test(base)) return MM_GROUPS[i][0]; return "Altele"; }
+// fara diacritice si litere mici, pentru cautare
+function plain(s) { return String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
+var mmQuery = "";
+function emptyFilters() { var f = { acc: "Toate" }; FKEYS.forEach(function (k) { f[k] = []; }); return f; }
+var F = emptyFilters(), activePreset = "", fltOpen = false, fltName = "", fltDel = "";
+
+// ora Romaniei -> partile datei intr-un fus orar (ms = timpul UTC)
+var tzFmt = {};
+function tzParts(ms, tz) {
+  var f = tzFmt[tz] || (tzFmt[tz] = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }));
+  var o = {};
+  f.formatToParts(new Date(ms)).forEach(function (p) { if (p.type !== "literal") o[p.type] = +p.value; });
+  if (o.hour === 24) o.hour = 0;
+  return o;
+}
+// minutele din zi la New York pentru o ora a Romaniei
+function nyMinutes(y, mo, d, h, mi) {
+  var want = Date.UTC(y, mo - 1, d, h, mi), ms = want;
+  for (var k = 0; k < 2; k++) { var p = tzParts(ms, "Europe/Bucharest"); ms += want - Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute); }
+  var n = tzParts(ms, "America/New_York");
+  return n.hour * 60 + n.minute;
+}
+function sessionOf(data, ora) {
+  var dm = /^(\d{2})\.(\d{2})\.(\d{4})/.exec(data || ""), tm = /^(\d{1,2}):(\d{2})/.exec(ora || "");
+  if (!dm || !tm) return "";
+  var ro = +tm[1] * 60 + +tm[2];
+  if (ro < 540) return "Asia";
+  if (ro < 660) return "Deschiderea Londrei";
+  var ny = nyMinutes(+dm[3], +dm[2], +dm[1], +tm[1], +tm[2]);
+  if (ny < 570) return "Înainte de New York";
+  if (ny < 660) return "Deschiderea New York";
+  if (ny < 780) return "Prânzul New York";
+  if (ny < 960) return "După-amiaza New York";
+  return "Asia";
+}
+// campurile filtrelor, socotite o data la citirea jurnalului
+function prepJournal(d) {
+  d.trades.forEach(function (t) {
+    var dm = /^(\d{2})\.(\d{2})\.(\d{4})/.exec(t.data || ""), tm = /^(\d{1,2})/.exec(t.ora || "");
+    t._sess = sessionOf(t.data, t.ora);
+    t._h = tm ? pad(+tm[1]) : "";
+    t._zi = dm ? DAYS[(new Date(+dm[3], +dm[2] - 1, +dm[1]).getDay() + 6) % 7] : "";
+    t._conf = t.conf && t.conf !== "Niciuna" ? String(t.conf).split(", ") : [];
+    t._items = confItems(t);
+    t._nota = t.incredere === "" || t.incredere == null ? NO_NOTA : String(t.incredere);
+  });
+  d.presets = d.presets || {};
+}
+function passes(t, f) {
+  var has = function (a, v) { return !a.length || a.indexOf(v) >= 0; };
+  if (!has(f.strat, t.s) || !has(f.tip, t.tip) || !has(f.zi, t._zi) || !has(f.incr, t._nota) || !has(f.luata, t.luata === "Da" ? "Da" : "Nu")) return false;
+  if ((f.sess.length || f.ore.length) && f.sess.indexOf(t._sess) < 0 && f.ore.indexOf(t._h) < 0) return false;
+  if (f.conf.length && !f.conf.every(function (c) {
+    return c === NO_CONF ? t.conf === "Niciuna" : c.charAt(0) === "@" ? t._items.indexOf(c) >= 0 : t._conf.indexOf(c) >= 0;
+  })) return false;
+  if (f.noapte.length) { var n = nightsOf(t); if (n < 0 || f.noapte.indexOf(n > 0 ? "Da" : "Nu") < 0) return false; }
+  return hasResultAt(t, f);
+}
+// Cu money management, SL sau cont ales: raman doar tranzactiile care au la cel putin unul din cele alese
+// un rezultat (R sau "deschis"), eligibil in contul ales; fara alegere, toate (alegerea lui, 03.12.2026)
+function hasResultAt(t, f) {
+  var acc = f.acc && f.acc !== "Toate" ? f.acc : "";
+  if (!f.mm.length && !f.sl.length && !acc) return true;
+  return t.mm.some(function (m) {
+    var p = splitMm(m[0]);
+    if (f.mm.length && f.mm.indexOf(p.base) < 0) return false;
+    if (f.sl.length && f.sl.indexOf(p.sl) < 0) return false;
+    if (!(typeof m[1] === "number" || m[1] === "deschis")) return false;
+    return !acc || m[5] === "Ambele" || m[5] === acc;
+  });
+}
+// Confluentele, fiecare in parte: "@fib|0.618|4H" (categoria din CONF_NAMES, nivelul, time frame-ul) si
+// "@bar|3PS 1H" (barurile de semnal pe un time frame mai mare). In filtru stau langa categorii (numele din foaie).
+var CONF_ORDER = ["fib", "inchis3", "bar", "inchis"];
+var BAR_TF = ["3PS 1H", "3PS 4H", "Bull Bear", "KC 1H", "KC 4H", "KC Daily"];
+function confItems(t) {
+  var out = [];
+  Object.keys(t.grids || {}).forEach(function (g) {
+    Object.keys(t.grids[g]).forEach(function (l) {
+      String(t.grids[g][l]).split(", ").forEach(function (tf) {
+        if (!tf) return;
+        out.push("@" + g + "|" + l + "|" + tf);
+        // treapta time frame-ului (orice nivel): "@fib|*|4H"
+        if (out.indexOf("@" + g + "|*|" + tf) < 0) out.push("@" + g + "|*|" + tf);
+      });
+    });
+  });
+  String(t.bars || "").split(", ").forEach(function (b) { if (b) out.push("@bar|" + b); });
+  return out;
+}
+// numele de aratat: "inchis" din foaie -> "închis"
+function confShow(name) { return String(name).replace(/\binchis\b/g, "închis"); }
+function tfLabel(g, tf) { return (g === "inchis" ? "Fib " : "") + tf; }
+function confItemLabel(v) {
+  var p = v.slice(1).split("|");
+  if (p[0] === "bar") return p[1];
+  return p[1] === "*" ? "pe " + tfLabel(p[0], p[2]) : p[1] + " pe " + tfLabel(p[0], p[2]);
+}
+// Confluentele in filtru, pe trepte (sertare): grupa -> time frame -> nivel; fiecare treapta aleasa e si filtru
+// (grupa = oriunde; time frame = pe el, la orice nivel; nivel = exact). O treapta e deschisa cand ea sau ceva de
+// sub ea e ales. Apasarea pe o treapta deschisa o scoate, cu tot ce e sub ea; pe una inchisa o alege (si
+// treptele de deasupra).
+function confKids(v) {
+  if (v.charAt(0) !== "@") { var g = CONF_ORDER.filter(function (k) { return CONF_NAMES[k] === v; })[0]; return g ? "@" + g + "|" : null; }
+  var p = v.slice(1).split("|");
+  return p[1] === "*" ? { g: p[0], tf: p[2] } : null;
+}
+function confUnder(c, v) {
+  if (c === v) return true;
+  var k = confKids(v);
+  if (typeof k === "string") return c.indexOf(k) === 0;
+  if (k) { var p = c.slice(1).split("|"); return c.charAt(0) === "@" && p[0] === k.g && p[2] === k.tf; }
+  return false;
+}
+function confOpen(v) { return F.conf.some(function (c) { return confUnder(c, v); }); }
+function confToggle(v) {
+  if (confOpen(v)) { F.conf = F.conf.filter(function (c) { return !confUnder(c, v); }); return; }
+  var add = [v];
+  if (v.charAt(0) === "@") {
+    var p = v.slice(1).split("|");
+    add.push(CONF_NAMES[p[0]]);
+    if (p[0] !== "bar" && p[1] !== "*") add.push("@" + p[0] + "|*|" + p[2]);
+  }
+  if (v === NO_CONF) F.conf = [];
+  else F.conf = F.conf.filter(function (c) { return c !== NO_CONF; });
+  add.forEach(function (a) { if (F.conf.indexOf(a) < 0) F.conf.push(a); });
+}
+function confTreeHtml(items) {
+  var btn = function (v, label) {
+    return '<button class="opt" data-f="conf" data-v="' + esc(v) + '" aria-pressed="' + (F.conf.indexOf(v) >= 0) + '">' + label + "</button>";
+  };
+  var cats = uniqConf(function (t) { return t._conf; });
+  var h = '<div class="opts">' + btn(NO_CONF, esc(NO_CONF)) + CONF_ORDER.filter(function (g) { return cats.indexOf(CONF_NAMES[g]) >= 0; }).map(function (g) {
+    var open = confOpen(CONF_NAMES[g]);
+    return btn(CONF_NAMES[g], esc(confShow(CONF_NAMES[g])) + ' <span class="chev">' + (open ? "▾" : "▸") + "</span>");
+  }).join("") + "</div>";
+  CONF_ORDER.forEach(function (g) {
+    if (!confOpen(CONF_NAMES[g])) return;
+    var mine = items.filter(function (v) { return v.indexOf("@" + g + "|") === 0; });
+    h += '<div class="ctree"><span class="fsub">' + esc(confShow(CONF_NAMES[g])) + (g === "bar" ? "" : " · time frame") + "</span>";
+    if (g === "bar") {
+      h += '<div class="opts">' + mine.sort(confItemSort).map(function (v) { return btn(v, esc(v.split("|")[1])); }).join("") + "</div></div>";
+      return;
+    }
+    var tfs = mine.filter(function (v) { return v.split("|")[1] === "*"; }).sort(confItemSort);
+    h += '<div class="opts">' + tfs.map(function (v) {
+      return btn(v, esc(tfLabel(g, v.split("|")[2])) + ' <span class="chev">' + (confOpen(v) ? "▾" : "▸") + "</span>");
+    }).join("") + "</div>";
+    tfs.forEach(function (tv) {
+      if (!confOpen(tv)) return;
+      var tf = tv.split("|")[2];
+      var lv = mine.filter(function (v) { var p = v.split("|"); return p[1] !== "*" && p[2] === tf; }).sort(confItemSort);
+      h += '<div class="ctree"><span class="fsub">pe ' + esc(tfLabel(g, tf)) + " · nivel</span><div class=\"opts\">" +
+        lv.map(function (v) { return btn(v, esc(v.split("|")[1])); }).join("") + "</div></div>";
+    });
+    h += "</div>";
+  });
+  return h;
+}
+// valorile din jurnal (fara dubluri), pentru confTreeHtml
+function uniqConf(f) { var s = {}, out = []; journal.trades.forEach(function (t) { [].concat(f(t)).forEach(function (v) { if (v && !s[v]) { s[v] = 1; out.push(v); } }); }); return out; }
+function confLabel(v) {
+  if (v.charAt(0) !== "@") return confShow(v);
+  return confShow(CONF_NAMES[v.slice(1).split("|")[0]] || "") + " " + confItemLabel(v);
+}
+// ordinea: categoria, nivelul, time frame-ul
+function confItemKey(v) {
+  var p = v.slice(1).split("|"), c = CONF_ORDER.indexOf(p[0]);
+  if (p[0] === "bar") return [c, BAR_TF.indexOf(p[1]), 0];
+  return [c, FIB_TF.indexOf(p[2]), p[1] === "*" ? -1 : LEVELS.indexOf(p[1])];
+}
+function confItemSort(a, b) { var x = confItemKey(a), y = confItemKey(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; }
+
+// cele mai multe nopti peste noapte, la money management-urile alese (fara alegere, la toate); -1 = nicio inchidere
+function nightsOf(t) {
+  var best = -1;
+  t.mm.forEach(function (m) { if (typeof m[6] === "number" && mmOk(m[0])) best = Math.max(best, m[6]); });
+  return best;
+}
+function nightsText(n) { return n === 0 ? "în aceeași zi" : n === 1 ? "1 noapte" : n + " nopți"; }
+function ftrades() { return journal.trades.filter(function (t) { return passes(t, F); }); }
+// money management-urile alese (toate, daca nu e ales niciunul)
+function mmOk(name) {
+  var p = splitMm(name);
+  return (!F.mm.length || F.mm.indexOf(p.base) >= 0) && (!F.sl.length || F.sl.indexOf(p.sl) >= 0);
+}
+function mmChosen() { return !!(F.mm.length || F.sl.length); }
+function fCount() { var n = F.acc === "Toate" ? 0 : 1; FKEYS.forEach(function (k) { n += F[k].length; }); return n; }
+function sameFilters(a, b) { return JSON.stringify(normFilters(a)) === JSON.stringify(normFilters(b)); }
+function normFilters(f) {
+  var o = emptyFilters();
+  if (f) { FKEYS.forEach(function (k) { if (Array.isArray(f[k])) o[k] = f[k].slice().sort(); }); if (f.acc) o.acc = f.acc; }
+  o.mm = o.mm.map(function (n) { return MM_RENAMED[n] || n; }).sort();
+  return o;
+}
+function fSummary() {
+  var lab = { strat: "Strategie", tip: "Buy / Sell", sess: "Sesiune", ore: "Ora", conf: "Confluențe", zi: "Ziua", luata: "Luată în cont real", incr: "Încredere", noapte: "Peste noapte", mm: "Money management", sl: "SL" };
+  var parts = FKEYS.filter(function (k) { return F[k].length; }).map(function (k) {
+    return lab[k] + ": " + (k === "mm" && F.mm.length > 2 ? F.mm.length + " alese" : k === "conf" ? F.conf.filter(function (c) { return !F.conf.some(function (d) { return d !== c && confUnder(d, c); }); }).map(confLabel).join(" + ") : F[k].join(", "));
+  });
+  if (F.acc !== "Toate") parts.push("Cont " + F.acc);
+  return parts.length ? parts.join(" · ") : "Fără filtre: toate tranzacțiile";
+}
+function renderFilters() {
+  var all = journal.trades, opt = function (k, v, label, cls) {
+    var on = k === "acc" ? F.acc === v : F[k].indexOf(v) >= 0;
+    return '<button class="opt' + (cls ? " " + cls : "") + '" data-f="' + k + '" data-v="' + esc(v) + '" aria-pressed="' + on + '">' + (label || esc(v)) + "</button>";
+  };
+  var sec = function (title, html) { return '<div class="fsec"><span>' + title + '</span><div class="opts">' + html + "</div></div>"; };
+  var uniq = function (f) { var s = {}, out = []; all.forEach(function (t) { [].concat(f(t)).forEach(function (v) { if (v && !s[v]) { s[v] = 1; out.push(v); } }); }); return out; };
+  var names = Object.keys(journal.presets).sort();
+  var n = ftrades().length;
+  var h = '<div class="frow" style="justify-content: space-between"><h2>Filtre</h2><span class="frow"><button class="btn" data-fx="toggle">' +
+    (fltOpen ? "Ascunde filtrele" : "Arată filtrele" + (fCount() ? " (" + fCount() + ")" : "")) + "</button>" +
+    (fCount() ? '<button class="btn" data-fx="clear">Șterge filtrele</button>' : "") + "</span></div>" +
+    '<p class="note">' + esc(fSummary()) + " · " + n + " din " + all.length + " tranzacții</p>";
+  if (names.length) h += '<div class="opts">' + names.map(function (p) {
+    return '<button class="opt preset" data-preset="' + esc(p) + '" aria-pressed="' + (activePreset === p) + '">★ ' + esc(p) + "</button>"; }).join("") + "</div>";
+  if (fltOpen) {
+    h += sec("Strategie", STRATS.map(function (s) { return opt("strat", s); }).join("")) +
+      sec("Buy / Sell", opt("tip", "Buy") + opt("tip", "Sell")) +
+      sec("Sesiune (ora Romaniei; se adună cu orele de mai jos)", SESSIONS.map(function (s) { return opt("sess", s[0], esc(s[0]) + "<small>" + s[1] + "</small>"); }).join("")) +
+      sec("Ora barului de semnal (ora Romaniei)", Array.from({ length: 24 }, function (_, i) { return opt("ore", pad(i), pad(i) + ":00", "hour"); }).join("")) +
+      '<div class="fsec"><span>Confluențe (tranzacția le are pe toate cele alese; apasă pe o confluență ca să alegi time frame-ul, apoi nivelul)</span>' +
+      confTreeHtml(uniq(function (t) { return t._items; })) + "</div>" +
+      sec("Ziua", DAYS.filter(function (z, i) { return i < 5 || all.some(function (t) { return t._zi === z; }); }).map(function (z) { return opt("zi", z); }).join("")) +
+      sec("Luată în cont real", opt("luata", "Da") + opt("luata", "Nu")) +
+      sec("Încrederea mea în tranzacție (1-5)", ["1", "2", "3", "4", "5", NO_NOTA].map(function (v) { return opt("incr", v); }).join("")) +
+      sec("Cont (pentru R-uri: Intraday = cu închidere forțată la 15:55 ora New York)", ["Toate", "Overnight", "Intraday"].map(function (v) { return opt("acc", v); }).join("")) +
+      sec("Peste noapte (la money management-urile alese; fără alegere, la cel care a ținut cel mai mult)", opt("noapte", "Da") + opt("noapte", "Nu")) +
+      '<div class="fsec"><span>Money management (niciunul ales = toate; unde e SL-ul alegi mai jos, la „SL”)</span>' +
+      '<input type="text" id="mm-q" autocomplete="off" placeholder="Caută: tp 2, trailing, 0.786…" value="' + esc(mmQuery) + '">' +
+      '<div class="opts" id="mm-sug">' + mmSuggest() + "</div>" +
+      MM_GROUPS.map(function (g) { return g[0]; }).concat(["Altele"]).map(function (g) {
+        var inG = mmBases().filter(function (b) { return mmGroup(b) === g; });
+        return inG.length ? '<span class="note">' + esc(g) + '</span><div class="opts">' + inG.map(function (b) { return opt("mm", b, esc(mmShort(b))); }).join("") + "</div>" : "";
+      }).join("") + "</div>" +
+      sec("SL", SL_KINDS.map(function (k) { return opt("sl", k[1]); }).join("")) +
+      '<div class="fsec"><span>Salvează filtrele de acum, cu un nume (un nume care există se înlocuiește)</span><div class="frow">' +
+      '<input type="text" id="flt-name" maxlength="60" placeholder="ex. KC la deschiderea New York" value="' + esc(fltName) + '">' +
+      '<button class="btn main" data-fx="save">Salvează filtrele</button>' +
+      (activePreset ? '<button class="btn" data-fx="del">' + (fltDel === activePreset ? "Apasă din nou ca să ștergi „" + esc(activePreset) + "”" : "Șterge salvarea „" + esc(activePreset) + "”") + "</button>" : "") +
+      '</div><p class="note" id="flt-msg"></p></div>';
+  }
+  $("flt").innerHTML = h;
+}
+// numele money management-urilor fara SL, in ordinea din foaie
+function mmBases() {
+  var seen = {}, out = [];
+  mmNames(journal.trades).forEach(function (n) { var b = splitMm(n).base; if (!seen[b]) { seen[b] = 1; out.push(b); } });
+  return out;
+}
+// sugestiile casutei de cautare: numele care contin textul scris (fara diacritice, litere mari sau mici)
+function mmSuggest() {
+  var q = plain(mmQuery.trim());
+  if (!q) return "";
+  var hit = mmBases().filter(function (b) { return plain(b).indexOf(q) >= 0; });
+  return hit.length ? hit.map(function (b) {
+    return '<button class="opt" data-f="mm" data-v="' + esc(b) + '" aria-pressed="' + (F.mm.indexOf(b) >= 0) + '">' + esc(b) + "</button>"; }).join("")
+    : '<span class="note">Niciun money management nu conține „' + esc(mmQuery.trim()) + "”.</span>";
+}
+function afterFilter() { activePreset = ""; fltDel = ""; render(); }
+$("flt").addEventListener("input", function (e) {
+  if (e.target.id === "flt-name") fltName = e.target.value;
+  if (e.target.id === "mm-q") { mmQuery = e.target.value; $("mm-sug").innerHTML = mmSuggest(); }
+});
+$("flt").addEventListener("click", function (e) {
+  var b = e.target.closest("[data-f],[data-preset],[data-fx]"); if (!b) return;
+  if (b.dataset.f) {
+    var k = b.dataset.f, v = b.dataset.v;
+    if (k === "acc") F.acc = v;
+    else if (k === "conf") confToggle(v);
+    else { var i = F[k].indexOf(v); if (i >= 0) F[k].splice(i, 1); else F[k].push(v); }
+    afterFilter(); return;
+  }
+  if (b.dataset.preset !== undefined) {
+    var p = b.dataset.preset;
+    if (activePreset === p) { F = emptyFilters(); afterFilter(); return; }
+    F = normFilters(journal.presets[p]); activePreset = p; fltName = p; fltDel = ""; render(); return;
+  }
+  var fx = b.dataset.fx, msg = function (t) { var m = $("flt-msg"); if (m) m.textContent = t; };
+  if (fx === "toggle") { fltOpen = !fltOpen; renderFilters(); return; }
+  if (fx === "clear") { F = emptyFilters(); afterFilter(); return; }
+  if ((fx === "save" || fx === "del") && viewOnlyStop()) return;
+  if (fx === "save") {
+    var name = fltName.trim();
+    if (!name) { msg("Scrie un nume pentru filtre."); return; }
+    if (!fCount()) { msg("Nu e ales niciun filtru."); return; }
+    b.disabled = true; msg("Se salvează…");
+    gsRun()
+      .withSuccessHandler(function (all) { journal.presets = all; activePreset = name; fltDel = ""; renderFilters(); msg("Salvate: „" + name + "”."); })
+      .withFailureHandler(function (err) { b.disabled = false; msg("Nu s-a salvat: " + (err && err.message ? err.message : err)); })
+      .saveFilterPreset(name, normFilters(F));
+    return;
+  }
+  if (fx === "del") {
+    if (fltDel !== activePreset) { fltDel = activePreset; renderFilters(); return; }
+    var del = activePreset; b.disabled = true;
+    gsRun()
+      .withSuccessHandler(function (all) { journal.presets = all; activePreset = ""; fltDel = ""; renderFilters(); msg("Șters: „" + del + "”. Filtrele au rămas alese."); })
+      .withFailureHandler(function (err) { b.disabled = false; msg("Nu s-a șters: " + (err && err.message ? err.message : err)); })
+      .deleteFilterPreset(del);
+  }
+});
+
+function renderTablou() {
+  var trades = ftrades().filter(function (t) { return t.mm.length; });
+  var list = [];
+  mmNames(trades).filter(mmOk).forEach(function (name) {
+    var vals = mmValues(trades, name, F.acc);
+    if (!vals.length) return;
+    var cum = 0, peak = 0, dd = 0;
+    vals.forEach(function (v) { cum += v.r; peak = Math.max(peak, cum); dd = Math.max(dd, peak - cum); });
+    var n = vals.length, pct = function (f) { return Math.round(vals.filter(f).length / n * 100) + "%"; };
+    list.push({ name: name, tot: cum, n: n, win: pct(function (v) { return v.r > 0; }), be: pct(function (v) { return v.r === 0; }),
+      loss: pct(function (v) { return v.r < 0; }), avg: fmtR(cum / n), dd: dd.toFixed(2) + "R" });
+  });
+  list.sort(function (a, b) { return b.tot - a.tot; });
+  var maxAbs = Math.max.apply(null, [1].concat(list.map(function (x) { return Math.abs(x.tot); })));
+  $("tb-rows").innerHTML = list.length ? list.map(function (x) {
+    var open = V.open === x.name;
+    return '<button class="rank" data-open="' + esc(x.name) + '"><span class="top"><span>' + esc(x.name) + "</span><strong>" + fmtR(x.tot) +
+      "</strong></span>" + barHtml(x.tot, maxAbs) + (open ? '<span class="more"><span>Tranzacții închise: ' + x.n + "</span><span>Câștigătoare: " + x.win +
+      "</span><span>BE: " + x.be + "</span><span>Pierzătoare: " + x.loss + "</span><span>R mediu: " + x.avg + "</span><span>Cea mai mare scădere: " + x.dd + "</span></span>" : "") + "</button>";
+  }).join("") : '<p class="loading">Nicio tranzacție închisă cu aceste filtre.</p>';
+  var all = ftrades();
+  var closed = all.filter(function (t) { return t.st === "complet"; }).length, best = list[0];
+  var kpi = function (k, v, n) { return '<div class="panel kpi"><span class="k">' + esc(k) + '</span><span class="v">' + esc(v) + '</span><span class="n">' + esc(n) + "</span></div>"; };
+  $("tb-kpis").innerHTML = kpi("Tranzacții notate", String(all.length), closed + " complete, " + (all.length - closed) + " altfel (deschise, nedeschise, noi)") +
+    kpi("Cel mai bun money management", best ? fmtR(best.tot) : "încă nimic", best ? best.name : "nicio tranzacție închisă") +
+    kpi("Câștigătoare la el", best ? best.win : "încă nimic", best ? best.n + " tranzacții închise" : "") +
+    kpi("Ultima completare a rezultatelor", journal.last || "încă nicio completare", journal.file);
+  $("tb-note").textContent = "Cont " + F.acc;
+}
+$("tb-rows").addEventListener("click", function (e) {
+  var b = e.target.closest("[data-open]"); if (!b) return;
+  V.open = V.open === b.dataset.open ? "" : b.dataset.open; renderTablou();
+});
+
+function renderTranz() {
+  var list = ftrades().sort(function (a, b) { return sortKey(b.data + " " + b.ora) < sortKey(a.data + " " + a.ora) ? -1 : 1; });
+  // rezumatul: R-ul total pe money management-urile alese (cel mult 8), pe tranzactiile filtrate
+  var acc = F.acc, sumH = "<h2>" + list.length + " tranzacții</h2>";
+  var chosen = mmChosen() ? mmNames(journal.trades).filter(mmOk) : [];
+  if (chosen.length && chosen.length <= 8) {
+    sumH += '<div class="facts">' + chosen.map(function (name) {
+      var v = mmValues(list, name, acc), tot = v.reduce(function (s, x) { return s + x.r; }, 0);
+      return '<div class="fact"><span class="k">' + esc(name) + '</span><span class="v">' + (v.length ? esc(fmtR(tot)) + " din " + v.length + " închise" : "nicio tranzacție închisă") + "</span></div>";
+    }).join("") + "</div>" + (acc === "Toate" ? "" : '<p class="note">Cont ' + acc + (acc === "Intraday" ? ": R-urile cu închidere forțată la 15:55 ora New York." : ".") + "</p>");
+  } else if (chosen.length) sumH += '<p class="note">' + chosen.length + " money management-uri alese: R-ul total al fiecăruia îl vezi aici până la 8, peste 8 în Tablou.</p>";
+  $("tr-sum").innerHTML = sumH;
+  $("tr-cards").innerHTML = list.map(function (t, i) {
+    var open = !!V.trOpen[t.id], tab = V.trTab[t.id] || "mm";
+    var shown = t.mm.filter(function (m) { return mmOk(m[0]); });
+    var nums = shown.map(function (m) { return m[1]; }).filter(function (r) { return typeof r === "number"; });
+    var h = '<div class="card"><button class="head" data-tr="' + i + '"><span class="frow"><span class="tag ' + (t.tip === "Buy" ? "buy" : "sell") + '">' + esc(String(t.tip).toUpperCase()) +
+      '</span><span class="name">' + esc(t.s) + "</span><span>" + esc(t.data + (t.ora ? ", " + t.ora : "")) + "</span>" + (t._sess ? '<span class="tag">' + esc(t._sess) + "</span>" : "") +
+      (nightsOf(t) >= 0 ? '<span class="tag"' + (nightsOf(t) > 0 ? ' style="color:#fde2b0;border-color:rgba(245,158,11,.6)"' : "") + ">" + esc(nightsText(nightsOf(t))) + "</span>" : "") + '<span class="tag">' + esc(t.st) +
+      '</span><span class="tag">' + (t.luata === "Da" ? "luată în cont real" : "doar back testing") + '</span></span><span class="frow"><span class="note">' + (nums.length ? (chosen.length === 1 ? "R" : "cel mai bun") : "") + '</span><strong style="font-size:1.2rem">' +
+      (nums.length ? fmtR(Math.max.apply(null, nums)) : "") + "</strong><span>" + (open ? "▲" : "▼") + "</span></span></button>";
+    if (open) {
+      var tabs = [["mm", "Money management"], ["bar", "Barul de semnal"], ["fib", "Pivot și Fib"], ["analiza", "Analiza ta"]];
+      h += '<div class="body"><div class="frow">' + tabs.map(function (x) {
+        return '<button class="opt" data-tab="' + i + "|" + x[0] + '" aria-pressed="' + (tab === x[0]) + '">' + x[1] + "</button>";
+      }).join("") + "</div>";
+      if (tab === "mm") {
+        var rows = shown.filter(function (m) { return typeof m[1] === "number" || m[1]; });
+        h += rows.length ? '<div class="tbl"><table><thead><tr><th>Money management</th><th>R</th><th>Cu închidere forțată la 15:55 ora New York</th><th>Data închiderii</th><th>Securizată la</th><th>Eligibilă în cont</th><th>Nopți</th></tr></thead><tbody>' +
+          rows.map(function (m) { return "<tr><td>" + esc(m[0]) + "</td><td><strong>" + esc(fmtR0(m[1])) + "</strong></td><td>" + esc(fmtR0(m[3])) + "</td><td>" + esc(m[2] || "") +
+            "</td><td>" + esc(m[4] || "") + "</td><td>" + esc(m[5] || "") + "</td><td>" + (typeof m[6] === "number" ? m[6] : "") + "</td></tr>"; }).join("") + "</tbody></table></div>"
+          : '<p class="note">' + (t.mm.length && mmChosen() ? "Niciun rezultat la money management-urile alese." : "Rezultatele nu sunt calculate încă.") + "</p>";
+      } else {
+        var facts = {
+          bar: [["Intrare", t.intrare], ["SL", t.sl], ["Risc", t.risc ? t.risc + " puncte" : ""], ["S-a deschis la", t.umplut], ["Cel mai mare profit înainte de SL", fmtR0(t.maxp)], ["Închiderea forțată", t.fortat]],
+          fib: [["Pivot standard dincolo de bar?", t.pivot], ["SL cu pivot standard", t.slp], ["Time frame Fib", t.fibtf], ["Nivelul 0", t.fib0], ["Nivelul 1", t.fib1]],
+          analiza: [["Confluențe", t.conf === "Niciuna" ? "Fără confluențe" : t.conf, t.conf && t.conf !== "Niciuna" ? confDetailsHtml(t) : ""], ["Încrederea ta (1-5)", t.incredere], ["Luată în cont real", t.luata], ["Motiv", t.motiv], ["R în cont real", t.rreal === "" ? "" : t.rreal + "R"], ["Observații", t.obs]]
+        }[tab];
+        // doar ce exista; un camp gol nu se arata (nota de sus spune ce inseamna)
+        var have = facts.filter(function (f) { return !(f[1] === "" || f[1] == null); });
+        h += have.length ? '<p class="note">' + EMPTY_NOTE + '</p><div class="facts">' + have.map(function (f) {
+          return '<div class="fact"><span class="k">' + esc(f[0]) + '</span><span class="v">' + (f[2] || esc(f[1])) + "</span></div>"; }).join("") + "</div>"
+          : '<p class="note">Nimic notat aici pentru această tranzacție.</p>';
+      }
+      h += '<div class="btns">' + (t.inSignals ? '<button class="btn main" data-edit="' + i + '">Modifică tranzacția</button>' : '<span class="note">Rândul nu e în foaia de semnale (scris de mână): nu se modifică de aici.</span>') +
+        (t.link ? '<a class="btn" href="' + esc(t.link) + '" target="_blank" rel="noopener">Deschide poza din TradingView</a>' : "") + "</div></div>";
+    }
+    return h + "</div>";
+  }).join("") || '<p class="loading">Nicio tranzacție cu aceste filtre.</p>';
+  $("tr-cards").dataset.list = "";
+  trList = list;
+}
+var trList = [];
+$("tr-cards").addEventListener("click", function (e) {
+  var b = e.target.closest("[data-tr],[data-tab],[data-edit]"); if (!b) return;
+  if (b.dataset.edit !== undefined) { editTrade(trList[+b.dataset.edit]); return; }
+  if (b.dataset.tab) { var p = b.dataset.tab.split("|"); V.trTab[trList[+p[0]].id] = p[1]; renderTranz(); return; }
+  var t = trList[+b.dataset.tr]; V.trOpen[t.id] = !V.trOpen[t.id]; renderTranz();
+});
+
+function renderAnaliza() {
+  var trades = ftrades().filter(function (t) { return t.mm.length; });
+  var names = mmNames(trades).filter(mmOk).filter(function (n) { return mmValues(trades, n, "Toate").length; });
+  if (!V.anMm || names.indexOf(V.anMm) < 0) V.anMm = names[0] || "";
+  $("an-filters").innerHTML = '<label class="f" style="flex: 1 1 320px">Money management (din cele alese în filtre)<select id="an-mm">' + names.map(function (n) {
+    return "<option" + (n === V.anMm ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("") + "</select></label>" +
+    '<span class="note">Cont ' + esc(F.acc) + "</span>";
+  $("an-mm").addEventListener("change", function () { V.anMm = this.value; renderAnaliza(); });
+  var tr = mmValues(trades, V.anMm, F.acc);
+  // curba
+  var cum = 0, pts = [0];
+  tr.forEach(function (x) { cum += x.r; pts.push(cum); });
+  var lo = Math.min.apply(null, [0].concat(pts)), hi = Math.max.apply(null, [0.5].concat(pts)), span = hi - lo || 1;
+  var X = function (i) { return pts.length > 1 ? i / (pts.length - 1) * 980 + 10 : 500; }, Y = function (v) { return 240 - (v - lo) / span * 220; };
+  $("an-curve").innerHTML = '<line x1="0" x2="1000" y1="' + Y(0).toFixed(1) + '" y2="' + Y(0).toFixed(1) + '" stroke="#4b4380" stroke-dasharray="4 4"></line>' +
+    '<polyline fill="none" stroke="#5b8def" stroke-width="2" stroke-linejoin="round" points="' + pts.map(function (v, i) { return X(i).toFixed(1) + "," + Y(v).toFixed(1); }).join(" ") + '"></polyline>' +
+    tr.map(function (x, i) { return '<circle cx="' + X(i + 1).toFixed(1) + '" cy="' + Y(pts[i + 1]).toFixed(1) + '" r="5" fill="#5b8def" stroke="#0d0b1c" stroke-width="2"><title>' +
+      esc(x.t.s + " " + x.t.data + " " + x.t.ora + ": " + fmtR(x.r) + " (total " + fmtR(pts[i + 1]) + ")") + "</title></circle>"; }).join("");
+  $("an-total").textContent = tr.length ? fmtR(cum) + " din " + tr.length + " tranzacții" : "nicio tranzacție închisă";
+  $("an-note").textContent = "Linia punctată = 0R. Treci cu mouse-ul peste un punct: tranzacția și R-ul ei." + (tr.length < 30 ? " Puține tranzacții încă (" + tr.length + "): curba e orientativă." : "");
+  // pe ore si pe zile
+  var bars = function (keyf, order, labelf) {
+    var m = {};
+    tr.forEach(function (x) { var k = keyf(x.t); (m[k] = m[k] || []).push(x.r); });
+    var keys = order.filter(function (k) { return m[k]; });
+    var sum = function (a) { return a.reduce(function (s, v) { return s + v; }, 0); };
+    var mx = Math.max.apply(null, [1].concat(keys.map(function (k) { return Math.abs(sum(m[k])); })));
+    return keys.map(function (k) { var s = sum(m[k]); return '<div class="hbar" title="' + m[k].length + " tranzacții, R mediu " + fmtR(s / m[k].length) + '"><span>' + esc(labelf(k)) + "</span>" + barHtml(s, mx) + '<span class="v">' + fmtR(s) + "</span></div>"; }).join("") || '<p class="note">Nimic încă.</p>';
+  };
+  var zile = ["", "Luni", "Marți", "Miercuri", "Joi", "Vineri", "Sâmbătă", "Duminică"];
+  // R-ul dupa noptile tinute peste noapte, la money management-ul ales aici
+  var nightKey = function (n) { return n === 0 ? "În aceeași zi" : n === 1 ? "1 noapte" : n === 2 ? "2 nopți" : "3 nopți sau mai multe"; };
+  var byN = {}, nOrder = ["În aceeași zi", "1 noapte", "2 nopți", "3 nopți sau mai multe"];
+  tr.forEach(function (x) { if (typeof x.n === "number") (byN[nightKey(x.n)] = byN[nightKey(x.n)] || []).push(x.r); });
+  var nk = nOrder.filter(function (k) { return byN[k]; }), sumA = function (a) { return a.reduce(function (s, v) { return s + v; }, 0); };
+  var nMax = Math.max.apply(null, [1].concat(nk.map(function (k) { return Math.abs(sumA(byN[k])); })));
+  var nightsHtml = '<div class="panel"><h2>Peste noapte sau în aceeași zi</h2>' + (nk.map(function (k) {
+    var a = byN[k], s2 = sumA(a);
+    return '<div class="hbar wide"><span>' + esc(k) + "</span>" + barHtml(s2, nMax) + '<span class="v">' + fmtR(s2) + "</span></div>" +
+      '<p class="note">' + a.length + " tranzacții · R mediu " + fmtR(s2 / a.length) + " · câștigătoare " + Math.round(a.filter(function (v) { return v > 0; }).length / a.length * 100) + "%</p>";
+  }).join("") || '<p class="note">Nimic încă.</p>') + "</div>";
+  $("an-groups").innerHTML = nightsHtml + '<div class="panel"><h2>R total pe sesiuni</h2>' + bars(function (t) { return t._sess; }, SESSIONS.map(function (s) { return s[0]; }), function (s) { return s; }).replace(/class="hbar"/g, 'class="hbar wide"') +
+    '</div><div class="panel"><h2>R total pe ora barului de semnal</h2>' + bars(function (t) { return parseInt(t.ora, 10); }, Array.from({ length: 24 }, function (_, i) { return i; }), function (h) { return pad(h) + ":00"; }) +
+    '</div><div class="panel"><h2>R total pe zilele săptămânii</h2>' + bars(function (t) { return t.zi; }, [1, 2, 3, 4, 5, 6, 7], function (z) { return zile[z]; }) + "</div>";
+  // simularea contului
+  var s = V, riskAmt = s.cap * s.risk / 100, bal = s.cap, peak = s.cap, mdd = 0, worstDay = 0, broke = "", passed = "", byDay = {};
+  tr.forEach(function (x) {
+    var day = String(x.c).slice(0, 10);
+    byDay[day] = (byDay[day] || 0) + x.r * riskAmt;
+    bal += x.r * riskAmt; peak = Math.max(peak, bal); mdd = Math.max(mdd, peak - bal);
+    if (!broke && -byDay[day] >= s.cap * s.daily / 100) broke = "pierderea zilnică de " + s.daily + "% depășită pe " + day;
+    if (!broke && s.cap - bal >= s.cap * s.maxl / 100) broke = "pierderea maximă de " + s.maxl + "% atinsă";
+    if (!broke && !passed && bal - s.cap >= s.cap * s.target / 100) passed = "ținta de " + s.target + "% atinsă la tranzacția din " + x.t.data;
+    worstDay = Math.min(worstDay, byDay[day]);
+  });
+  var money = function (v) { return Math.round(v).toLocaleString("ro-RO") + " $"; };
+  if (!$("an-inputs").childElementCount) {
+    $("an-inputs").innerHTML = [["cap", "Capital ($)"], ["risk", "Risc pe tranzacție (%)"], ["daily", "Pierdere zilnică maximă (%)"], ["maxl", "Pierdere totală maximă (%)"], ["target", "Țintă de profit (%)"]].map(function (i) {
+      return '<label class="f">' + i[1] + '<input type="number" step="any" inputmode="decimal" data-sim="' + i[0] + '" value="' + V[i[0]] + '"></label>'; }).join("");
+    $("an-inputs").addEventListener("change", function (e) { var k = e.target.dataset.sim; if (k) { V[k] = Number(e.target.value) || 0; renderAnaliza(); } });
+  }
+  var kpi = function (k, v) { return '<div class="panel kpi"><span class="k">' + k + '</span><span class="v" style="font-size:1.5rem">' + v + "</span></div>"; };
+  $("an-sim").innerHTML = kpi("Sold final", money(bal)) + kpi("Profit", money(bal - s.cap)) + kpi("Cea mai mare scădere", money(mdd)) + kpi("Cea mai proastă zi", money(worstDay));
+  $("an-verdict").textContent = !tr.length ? "Nicio tranzacție închisă cu acest money management." :
+    broke ? "Contul ar fi picat: " + broke + "." : passed ? "Contul ar fi trecut: " + passed + "." : "Încă în curs: nicio regulă încălcată, ținta neatinsă (" + tr.length + " tranzacții).";
+}
+
+// Ce poate lipsi la o tranzactie, in "De completat": [cheia, butonul filtrului, textul din "lipseste ...", lipseste?]
+var CO_CATS = [
+  ["nota", "Fără încredere (1-5)", "încrederea", function (t) { return !t.incredere; }],
+  ["link", "Fără poză în TradingView", "poza", function (t) { return !t.link; }],
+  ["rreal", "Luate în cont real, fără R", "R-ul din contul real", function (t) { return t.luata === "Da" && t.rreal === ""; }]
+];
+// Filtrul de sus: categoriile alese (niciuna = toate). Raman doar tranzactiile carora le lipseste macar una din
+// cele alese, si pe fisa doar campurile acelor categorii.
+V.coCats = [];
+function renderCompl() {
+  var cats = CO_CATS.filter(function (c) { return !V.coCats.length || V.coCats.indexOf(c[0]) >= 0; });
+  var lacks = function (t) { return cats.filter(function (c) { return c[3](t); }); };
+  var todo = journal.trades.filter(function (t) { return t.inSignals && lacks(t).length; });
+  coList = todo;
+  var count = function (c) { return journal.trades.filter(function (t) { return t.inSignals && c[3](t); }).length; };
+  var kpi = function (k, v) { return '<div class="panel kpi"><span class="k">' + k + '</span><span class="v">' + v + "</span></div>"; };
+  $("co-sum").innerHTML = kpi("Tranzacții cu ceva de completat", journal.trades.filter(function (t) {
+    return t.inSignals && CO_CATS.some(function (c) { return c[3](t); }); }).length) +
+    CO_CATS.map(function (c) { return kpi(c[1], count(c)); }).join("");
+  $("co-flt").innerHTML = '<span class="note">Arată doar</span>' + CO_CATS.map(function (c) {
+    return '<button class="opt" data-co-cat="' + c[0] + '" aria-pressed="' + (V.coCats.indexOf(c[0]) >= 0) + '">' + esc(c[1]) + " <small>" + count(c) + "</small></button>";
+  }).join("") + (V.coCats.length ? '<button class="opt" data-co-cat="">Toate</button>' : "");
+  $("co-cards").innerHTML = todo.length ? todo.map(function (t, i) {
+    var miss = lacks(t), has = function (k) { return miss.some(function (c) { return c[0] === k; }); };
+    var sel = V.coNota[t.id];
+    return '<div class="panel" data-co="' + i + '"><div class="frow" style="justify-content: space-between"><strong style="font-family: var(--font-display); font-size: 1.1rem">' +
+      esc(t.s + " " + t.tip) + '</strong><span class="tag">lipsește ' + esc(miss.map(function (c) { return c[2]; }).join(", ")) + '</span></div><span class="note">' + esc(t.data + (t.ora ? ", " + t.ora : "") + " · " +
+      (t.luata === "Da" ? "luată în cont real" : "doar back testing") + " · " + t.st) + "</span>" +
+      (has("nota") ? '<span class="note">Încrederea mea în tranzacție (1-5)</span><div class="opts">' + [1, 2, 3, 4, 5].map(function (v) {
+        return '<button class="opt" data-nota="' + i + "|" + v + '" aria-pressed="' + (sel === v) + '">' + v + "</button>"; }).join("") + "</div>" : "") +
+      (has("link") ? '<label class="f">Link poză în TradingView<input type="url" data-link="' + i + '" placeholder="https://www.tradingview.com/x/..."></label>' : "") +
+      (has("rreal") ? '<label class="f">R obținut în cont real / Prop<input type="number" step="0.01" inputmode="decimal" data-rreal="' + i + '" placeholder="ex. 1.5"></label>' : "") +
+      '<button class="btn main" data-save="' + i + '">Salvează</button><p class="err" data-msg="' + i + '" hidden></p></div>';
+  }).join("") : '<p class="loading">' + (V.coCats.length ? "Nimic de completat la ce ai ales." : "Nimic de completat.") + "</p>";
+}
+$("co-flt").addEventListener("click", function (e) {
+  var b = e.target.closest("[data-co-cat]"); if (!b) return;
+  var k = b.dataset.coCat, i = V.coCats.indexOf(k);
+  if (!k) V.coCats = []; else if (i >= 0) V.coCats.splice(i, 1); else V.coCats.push(k);
+  renderCompl();
+});
+var coList = [];
+$("co-cards").addEventListener("click", function (e) {
+  var b = e.target.closest("[data-nota],[data-save]"); if (!b) return;
+  if (b.dataset.nota) {
+    var p = b.dataset.nota.split("|"), t = coList[+p[0]];
+    V.coNota[t.id] = V.coNota[t.id] === +p[1] ? undefined : +p[1];
+    b.parentNode.querySelectorAll(".opt").forEach(function (o) { o.setAttribute("aria-pressed", V.coNota[t.id] === +o.dataset.nota.split("|")[1]); });
+    return;
+  }
+  if (viewOnlyStop()) return;
+  var i = +b.dataset.save, t2 = coList[i], box = b.closest(".panel"), msg = box.querySelector("[data-msg]");
+  var link = box.querySelector("[data-link]"), rr = box.querySelector("[data-rreal]");
+  var f = { nota: box.querySelector("[data-nota]") ? V.coNota[t2.id] || "" : "", link: link ? link.value.trim() : "", rreal: rr ? rr.value.trim() : "" };
+  if (!f.nota && !f.link && f.rreal === "") { msg.textContent = "Nu ai completat nimic."; msg.hidden = false; return; }
+  b.disabled = true; msg.hidden = true;
+  gsRun()
+    .withSuccessHandler(function () {
+      if (f.nota) t2.incredere = String(f.nota);
+      if (f.link) t2.link = f.link;
+      if (f.rreal !== "") t2.rreal = f.rreal;
+      renderCompl();
+    })
+    .withFailureHandler(function (err) { b.disabled = false; msg.textContent = "Nu s-a scris nimic: " + (err && err.message ? err.message : err); msg.hidden = false; })
+    .setExtraFields(t2.id, f);
+});
+</script>
+</body>
+</html>
