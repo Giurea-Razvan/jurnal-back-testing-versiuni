@@ -54,7 +54,7 @@ FORMATS[COL.daily] = 'dd.mm.yyyy';
 
 // Versiunea programului din fisier (Code.js + Ferestre.js + Rezumat.js); o creste publica-versiune.ps1 la fiecare
 // versiune pusa in locul public. Usa programului o spune la "status", cu locul de unde a venit (Intrare.js).
-var SERVER_VERSION = '1';
+var SERVER_VERSION = '2';
 
 // Cheia fisierului: un sir lung, aleator, tinut in Script Properties (nu in tabel). Fara ea pagina nu
 // arata nimic si programul de pe calculator nu poate citi sau scrie.
