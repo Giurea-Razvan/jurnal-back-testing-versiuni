@@ -1,6 +1,6 @@
 {
-    "versiune":  "0.2.3",
+    "versiune":  "0.2.4",
     "exe":  "program/Jurnal back testing - calcul.exe",
-    "sha256":  "d00b929b22984053be57b3598b53f05e29e0ab67874e8219c96eccb9fe19c831",
-    "nota":  "Pornirea curata a versiunii noi dupa actualizare"
+    "sha256":  "22a27c0e18ffd61a2cba531dee71cc1dd4dec525e7b27723e66c755e3c2e96c9",
+    "nota":  "Programul de calcul 0.2.4: merge fara fereastra"
 }
