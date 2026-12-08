@@ -1,8 +1,8 @@
 {
-    "versiune":  "0.3.0",
-    "nota":  "Python-ul oficial in locul .exe-ului si versiunile semnate",
+    "versiune":  "0.3.1",
+    "nota":  "Proba actualizarii semnate",
     "fisiere":  {
-                    "program/app/calcul-client.py":  "21801be4bc28bcfacb31959fa90cacfed6a6f4b1ed268ee38a34853b99d3b3f8",
+                    "program/app/calcul-client.py":  "5943e48caadeb723fe3471b76c80892f2cfa3b6b42d18f0a7bb28044e46726ae",
                     "program/app/calcul-mt5.ps1":  "262215529877d48eeaf60dadba4c18d712e67a5c3cf920231cc03b6a50596e10",
                     "program/app/eligibilitate.py":  "99cd57998f042e915d364665194eb7e839d4d9a02828e962eb2ff8d35ad145bd",
                     "program/app/JurnalCalcul.ex5":  "189efadac4ffdb5d17d4f157e6cef4b039196e6e69415cf506bc755f0035cbdd",
