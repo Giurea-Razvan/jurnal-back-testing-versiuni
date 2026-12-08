@@ -1,6 +1,6 @@
 {
-    "versiune":  "0.2.0",
+    "versiune":  "0.2.1",
     "exe":  "program/Jurnal back testing - calcul.exe",
-    "sha256":  "5f269bad7d060b2843fac0118650b3bcef2f8659cee8614abdea303e17217211",
-    "nota":  "Actualizarile singure si pagina luata din locul public"
+    "sha256":  "f19aa0e395b20e544dec71bf55a5cb5c11e64de0ad21f69bdd41eeee8bf29ebe",
+    "nota":  "Proba actualizarii singure"
 }
