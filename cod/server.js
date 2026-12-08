@@ -93,16 +93,15 @@ function handleGet_(e) {
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover');
 }
 
-// Pagina vine din locul public al versiunilor (GitHub-ul lui): o schimbare de aspect ajunge la toti clientii la
-// urmatoarea deschidere, fara niciun pas al lor. Daca GitHub nu raspunde sau pagina de acolo nu e buna (fara locul
-// cheii), se foloseste index.html din fisier. Fara memorare: pagina are ~100 KB, peste limita CacheService.
-var PAGE_SOURCE = 'https://raw.githubusercontent.com/Giurea-Razvan/jurnal-back-testing-versiuni/main/pagina/index.html';
+// Pagina vine din locul public al versiunilor (GitHub-ul lui), semnata: o schimbare de aspect ajunge la toti clientii
+// la urmatoarea deschidere, fara niciun pas al lor. Daca GitHub nu raspunde, stampila sau amprenta nu se potrivesc sau
+// pagina nu are locul cheii, se foloseste index.html din fisier. Fara memorare: ~100 KB, peste limita CacheService.
 function pageTemplate_() {
   try {
-    var r = UrlFetchApp.fetch(PAGE_SOURCE, { muteHttpExceptions: true, followRedirects: true });
-    var html = r.getResponseCode() === 200 ? r.getContentText('UTF-8') : '';
+    // verifiedFetch_ (Intrare.js): doar pagina cu amprenta din versiune.json semnat cu o stampila a lui
+    var html = typeof verifiedFetch_ === 'function' ? verifiedFetch_('pagina/index.html') : '';
     if (html.indexOf('<?!= JSON.stringify(key) ?>') >= 0) return HtmlService.createTemplate(html);
-    console.log('Pagina din locul public nu e buna (cod ' + r.getResponseCode() + '); folosesc pagina din fisier.');
+    console.log('Pagina din locul public nu e semnata sau nu e buna; folosesc pagina din fisier.');
   } catch (e) {
     console.log('Pagina din locul public nu s-a putut lua: ' + e.message + '; folosesc pagina din fisier.');
   }
