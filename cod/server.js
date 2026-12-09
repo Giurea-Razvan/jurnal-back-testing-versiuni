@@ -177,19 +177,32 @@ function copyPageLink() {
 }
 
 // Fereastra cu un singur buton "Copiaza link-ul": din fereastra simpla (ui.alert) link-ul se copia greu
+// Din 0.3.6 (cerut de el 09.12.2026): si codul QR al link-ului, pentru telefon. Biblioteca (qrcode-generator, MIT)
+// vine din locul public, verificata ca restul programului; codul se face in fereastra, fara niciun site de coduri QR
+// (link-ul are cheia jurnalului). Fara biblioteca, fereastra e cea de dinainte.
 function showLinkDialog_(link, title) {
   var ui = SpreadsheetApp.getUi();
+  var qr = '';
+  try { if (typeof verifiedFetch_ === 'function') qr = verifiedFetch_('pagina/qrcode.js'); } catch (e) { qr = ''; }
+  if (qr.indexOf('</script') >= 0) qr = '';
   var h = '<div style="font:15px Arial,sans-serif;color:#222">' +
     '<p>' + title + ' Apasa butonul albastru, apoi intoarce-te in ghidul instalarii (sau lipeste-l unde ai nevoie).</p>' +
     '<textarea id="l" readonly style="width:100%;height:70px;font:13px monospace">' + link + '</textarea>' +
     '<p><button id="b" style="font:bold 16px Arial;background:#1a73e8;color:#fff;border:0;border-radius:8px;padding:12px 22px;cursor:pointer">Copiaza link-ul</button>' +
     ' <span id="m" style="color:#188038;font-weight:bold"></span></p>' +
     '<p style="color:#666;font-size:13px">Pastreaza-l doar pentru tine: cine il are iti poate vedea jurnalul. E scris si in celula B8 din "' +
-    SETTINGS_NAME + '".</p></div>' +
+    SETTINGS_NAME + '".</p>' +
+    (qr ? '<div id="q" style="display:flex;gap:14px;align-items:center"><div id="qi" style="width:170px;height:170px;flex:none"></div>' +
+      '<p style="margin:0"><b>Pe telefon:</b> deschide camera telefonului si indreapt-o spre acest cod. Apasa link-ul care apare: ' +
+      'se deschide pagina ta. Pune-o apoi pe ecranul telefonului (in meniul browserului: "Adauga pe ecranul de pornire").</p></div>' : '') +
+    '</div>' +
     '<script>document.getElementById("b").onclick=function(){var t=document.getElementById("l");t.focus();t.select();' +
     'var ok=false;try{ok=document.execCommand("copy");}catch(e){}' +
-    'document.getElementById("m").textContent=ok?"Copiat!":"Apasa Ctrl+C acum (link-ul e selectat).";};</script>';
-  ui.showModalDialog(HtmlService.createHtmlOutput(h).setWidth(560).setHeight(300), 'Link-ul paginii tale');
+    'document.getElementById("m").textContent=ok?"Copiat!":"Apasa Ctrl+C acum (link-ul e selectat).";};</script>' +
+    (qr ? '<script>' + qr + '\n;try{var z=qrcode(0,"M");z.addData(document.getElementById("l").value);z.make();' +
+      'document.getElementById("qi").innerHTML=z.createSvgTag({cellSize:4,margin:4,scalable:true});}' +
+      'catch(e){document.getElementById("q").style.display="none";}</script>' : '');
+  ui.showModalDialog(HtmlService.createHtmlOutput(h).setWidth(560).setHeight(qr ? 500 : 300), 'Link-ul paginii tale');
 }
 
 // Din meniu: cere acordul pentru toate permisiunile din appsscript.json (dupa o versiune cu o permisiune noua, sau
