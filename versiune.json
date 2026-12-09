@@ -1,11 +1,11 @@
 {
-    "versiune":  "0.3.4",
-    "nota":  "Calea IC Markets dupa a doua proba, lista tuturor instrumentelor, reinstalarea cu jurnalul vechi",
+    "versiune":  "0.3.5",
+    "nota":  "Randul de meniu Copiaza link-ul paginii, folosit de ghid la reinstalare",
     "fisiere":  {
-                    "program/app/calcul-client.py":  "2fb7b7b8fae664da5576443967dff33d2c4f6a1fa95ab1da103ef03f386d0505",
+                    "program/app/calcul-client.py":  "2c3907afe9634060c9f4090a29a6f0683199dde3f5cca023dd085cd487e2e683",
                     "program/app/calcul-mt5.ps1":  "262215529877d48eeaf60dadba4c18d712e67a5c3cf920231cc03b6a50596e10",
                     "program/app/eligibilitate.py":  "eda2ae713db7b8d540d712bcf47fd39873df76dbf44596056409b87b97b34e00",
-                    "program/app/ghid.html":  "8925a70b6c1440ce5bd59a134822d8b38bbe1df4e8d0a8062963be980ecc77e4",
+                    "program/app/ghid.html":  "45a3f61965991efac5ebb7365fe6d0bc39632183f75a5a1a71068a11c0b794dd",
                     "program/app/ghid.py":  "294e125e5f031ec2342a4b910183161354a6af533a0c2f57609fa87f9b2f1110",
                     "program/app/ghid-poza-acces.jpg":  "e5fbd02344e00af5432afb586c3589d7e174bf1877a0ded28fcca3f83bff2634",
                     "program/app/ghid-poza-adresa-din-nou.jpg":  "9bcb9a4b7f291558acffb742b4a2856c90f303ea0ba7e2d30e1e0e9eaf130890",
@@ -54,6 +54,6 @@
                     "program/app/rezultate-in-tabel.py":  "8dbaf5e210f042db29fcc30f27cf3edbcc6595b354045da93cfade0ed71fa01a",
                     "program/app/stampile-publice.json":  "c601081aec66efcfcecb09b84f7ac7fd35bdcef662da435db75eb3a2cb9f2ecb",
                     "pagina/index.html":  "33423a6c130fa48d3b3f1f8cfc19ce19279a8415b00adc587b2dce2fa0e41600",
-                    "cod/server.js":  "d5332de27ae22c5e61836dd72477799957e974c0a700d089eec656bf35db592c"
+                    "cod/server.js":  "a59b217b94898072ee414d57722947ebbd8c352846bcb8c4fadf4cd13be64260"
                 }
 }

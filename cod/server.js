@@ -161,9 +161,26 @@ function setupPageKey() {
   // "Fa o copie" din Google pune un Enter la sfarsitul numelui copiei (proba de client, 09.12.2026): il scot
   var clean = ss.getName().replace(/[\u0000-\u001f\u007f]+/g, ' ').trim();
   try { if (clean && clean !== ss.getName()) ss.rename(clean); } catch (e) { /* numele ramane; programul il curata oricum */ }
-  // Fereastra cu un singur buton "Copiaza link-ul": din fereastra simpla (ui.alert) link-ul se copia greu
+  showLinkDialog_(link, 'Link-ul paginii tale e gata.');
+}
+
+// Din meniu, "Copiaza link-ul paginii" (din 0.3.5, cerut de el 09.12.2026, pentru reinstalare sau un link pierdut):
+// arata link-ul de acum, cu aceeasi cheie (link-ul de pe telefon merge mai departe)
+function copyPageLink() {
+  var props = PropertiesService.getScriptProperties();
+  var url = props.getProperty(URL_PROP) || '', key = props.getProperty(KEY_PROP) || '';
+  if (!url || !key) {
+    SpreadsheetApp.getUi().alert('Pagina ta nu are inca un link. Fa-l din meniu: Jurnal back testing > Fa link-ul paginii (cheie noua).');
+    return;
+  }
+  showLinkDialog_(url + '?k=' + key, 'Acesta e link-ul paginii tale.');
+}
+
+// Fereastra cu un singur buton "Copiaza link-ul": din fereastra simpla (ui.alert) link-ul se copia greu
+function showLinkDialog_(link, title) {
+  var ui = SpreadsheetApp.getUi();
   var h = '<div style="font:15px Arial,sans-serif;color:#222">' +
-    '<p>Link-ul paginii tale e gata. Apasa butonul albastru, apoi intoarce-te in ghidul instalarii.</p>' +
+    '<p>' + title + ' Apasa butonul albastru, apoi intoarce-te in ghidul instalarii (sau lipeste-l unde ai nevoie).</p>' +
     '<textarea id="l" readonly style="width:100%;height:70px;font:13px monospace">' + link + '</textarea>' +
     '<p><button id="b" style="font:bold 16px Arial;background:#1a73e8;color:#fff;border:0;border-radius:8px;padding:12px 22px;cursor:pointer">Copiaza link-ul</button>' +
     ' <span id="m" style="color:#188038;font-weight:bold"></span></p>' +

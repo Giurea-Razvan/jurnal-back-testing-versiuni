@@ -388,7 +388,7 @@ var STEPS = [
         '<button data-j="new"><span class="ic">🆕</span><span><b>Nu, e prima instalare</b><small>Îți faci jurnalul acum, dintr-un fișier model gol (pașii Google, cu poze).</small></span></button>' +
         '<button data-j="old"><span class="ic">📒</span><span><b>Da, am deja un jurnal (reinstalez)</b><small>Calculator nou sau Windows refăcut: păstrezi jurnalul tău, cu toate tranzacțiile. Ai nevoie doar de link-ul paginii tale.</small></span></button></div>' +
         '<div class="note">Dacă reinstalezi, <b>nu-ți face un jurnal nou</b> și nu-l șterge pe cel vechi: tranzacțiile tale sunt în el. Jurnalul se pune singur la zi la fiecare versiune nouă.' +
-        (LIVE ? "" : " La reinstalare, ghidul sare peste pașii Google de mai jos: îți cere doar link-ul paginii tale (din celula B8 a jurnalului sau de pe telefon), la pasul „Copiază link-ul paginii tale”.") + "</div>";
+        (LIVE ? "" : " La reinstalare, ghidul sare peste pașii Google de mai jos: îți cere doar link-ul paginii tale (din meniul jurnalului, „Copiaza link-ul paginii”, sau din celula B8), la pasul „Copiază link-ul paginii tale”.") + "</div>";
     },
     run: function () {
       $("jr").querySelectorAll("button").forEach(function (b) {
@@ -491,11 +491,12 @@ var STEPS = [
       if (P.journal === "old" && LIVE) {
         // reinstalare: link-ul paginii e deja in jurnalul lui (B8) sau pe telefon
         return '<div class="card"><ol class="do"><li>Deschide jurnalul tău din Google Drive (butonul de mai jos).</li>' +
-          "<li>În foaia " + T("Setari si informatii utile") + ", clic dreapta pe celula <b>B8</b> → Copiază. (Sau copiază link-ul paginii de pe telefon, unde îl folosești.)</li>" +
+          "<li>Sus, în meniul " + T("Jurnal back testing") + ", apasă " + T("Copiaza link-ul paginii") + ", apoi butonul albastru " + T("Copiaza link-ul") + ".</li>" +
           '<li>Apasă butonul „Am copiat link-ul – verifică-l”.</li></ol><button class="btn sec" data-open="drive">Deschide Google Drive</button> ' +
           '<button class="btn" id="getlink">Am copiat link-ul – verifică-l</button><p class="res" id="lr"></p>' +
           '<details class="help"><summary>Nu merge? Lipește link-ul de mână</summary><p>Link-ul începe cu https://script.google.com/ și se termină cu <b>?k=</b> și o cheie lungă.</p><input type="text" id="lk" spellcheck="false"><button class="btn sec" id="chk">Verifică</button></details>' +
-          '<details class="help"><summary>B8 e goală și nu am link-ul nicăieri</summary><p>În jurnalul tău, sus în meniu: ' + T("Jurnal back testing") + " → " + T("Fa link-ul paginii (cheie noua)") + ". La fereastra care îți cere adresa apasă " + T("OK") + " fără să scrii nimic (rămâne adresa de acum), apoi " + T("Copiaza link-ul") + " și butonul de mai sus. Link-ul vechi nu mai merge după asta: pune-l pe cel nou și pe telefon.</p></details>" +
+          '<details class="help"><summary>Nu am rândul „Copiaza link-ul paginii” în meniu</summary><p>Jurnalele mai vechi nu-l au. Ia link-ul din foaia ' + T("Setari si informatii utile") + ", celula <b>B8</b>: clic dreapta → Copiază (poza de mai jos). Sau copiază-l de pe telefon, unde îl folosești.</p></details>" +
+          '<details class="help"><summary>Meniul îmi spune că pagina nu are încă un link / B8 e goală</summary><p>În jurnalul tău, sus în meniu: ' + T("Jurnal back testing") + " → " + T("Fa link-ul paginii (cheie noua)") + ". La fereastra care îți cere adresa apasă " + T("OK") + " fără să scrii nimic (rămâne adresa de acum), apoi " + T("Copiaza link-ul") + " și butonul de mai sus. Link-ul vechi nu mai merge după asta: pune-l pe cel nou și pe telefon.</p></details>" +
           '<div class="note"><b>Calculatorul vechi:</b> dacă mai e pornit, dezinstalează de pe el „Jurnal back testing” (Setări Windows → Aplicații). Altfel ar calcula și el, de două ori, aceleași rezultate.</div>' + b8 + "</div>";
       }
       return '<div class="card"><ol class="do"><li>Apare fereastra „Link-ul paginii tale”. Apasă butonul albastru ' + T("Copiaza link-ul") + ".</li><li>Apasă butonul de mai jos.</li></ol>" +
