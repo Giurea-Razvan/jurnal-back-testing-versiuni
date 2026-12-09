@@ -1,15 +1,15 @@
 {
-    "versiune":  "0.3.1",
-    "nota":  "Proba actualizarii semnate",
+    "versiune":  "0.3.2",
+    "nota":  "Numele fisierului de lucru fara semne invizibile (proba de client 09.12); fereastra Setari in pagina",
     "fisiere":  {
-                    "program/app/calcul-client.py":  "5943e48caadeb723fe3471b76c80892f2cfa3b6b42d18f0a7bb28044e46726ae",
+                    "program/app/calcul-client.py":  "79fba4a7bac32711d6e975134956926a67d2835ceab639e23258ebbaaef93215",
                     "program/app/calcul-mt5.ps1":  "262215529877d48eeaf60dadba4c18d712e67a5c3cf920231cc03b6a50596e10",
-                    "program/app/eligibilitate.py":  "99cd57998f042e915d364665194eb7e839d4d9a02828e962eb2ff8d35ad145bd",
+                    "program/app/eligibilitate.py":  "eda2ae713db7b8d540d712bcf47fd39873df76dbf44596056409b87b97b34e00",
                     "program/app/JurnalCalcul.ex5":  "189efadac4ffdb5d17d4f157e6cef4b039196e6e69415cf506bc755f0035cbdd",
                     "program/app/pregateste-cerere.py":  "6537384f97812308eedb277bdbc3f46b63486f259d4866800250160dea158012",
                     "program/app/rezultate-in-tabel.py":  "8dbaf5e210f042db29fcc30f27cf3edbcc6595b354045da93cfade0ed71fa01a",
                     "program/app/stampile-publice.json":  "c601081aec66efcfcecb09b84f7ac7fd35bdcef662da435db75eb3a2cb9f2ecb",
-                    "pagina/index.html":  "9bb2776737a52cd583b0a0518e1c0e0b83abd08f7b116bac008c6920e2c83ee5",
-                    "cod/server.js":  "2f531cbf01957985b78891d5435883f0ff8a5672a8b935636d500e074b22a4c8"
+                    "pagina/index.html":  "1f3a60e150d94e6a941687fcedd787ddf0d2e12e34a767d7f6c91212ee060864",
+                    "cod/server.js":  "e2677e904786b49e48cb0ac4b43af5bb87aa2aad1bb17eff61e0403a3c558987"
                 }
 }

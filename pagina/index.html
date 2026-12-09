@@ -103,6 +103,9 @@ body[data-win="compl"] .b1 { background: radial-gradient(circle, #f97316 0, tran
 body[data-win="compl"] .b2 { background: radial-gradient(circle, #ec4899 0, transparent 65%); }
 body[data-win="compl"] .b3 { background: radial-gradient(circle, #b45309 0, transparent 65%); }
 body:not([data-win="notare"]) main { max-width: 1180px; }
+body[data-win="setari"] { --bg: #0a1424; --accent: #4f8cff; --line: #2a3f66; --card: rgba(14,26,48,.8); --muted: #a8bde6; }
+#w-setari .inputs input { width: 100%; }
+#w-setari select, #w-setari input[type="text"] { width: 100%; max-width: 460px; }
 nav.wins { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 nav.wins button { font: inherit; font-weight: 500; padding: 10px 16px; border-radius: 999px; border: 1px solid var(--line);
   background: transparent; color: var(--fg); cursor: pointer; min-height: 44px; }
@@ -201,6 +204,7 @@ svg.curve { width: 100%; height: 260px; display: block; }
       <button data-win="tranz">Tranzacții</button>
       <button data-win="analiza">Analiză</button>
       <button data-win="compl">De completat</button>
+      <button data-win="setari">Setări</button>
     </nav>
   </header>
 
@@ -247,6 +251,30 @@ svg.curve { width: 100%; height: 260px; display: block; }
     <div class="opts co-flt" id="co-flt"></div>
     <p class="note">Câmpurile pentru analiză rămase goale. Ce nu e aici (de exemplu prețurile Fib) se schimbă din „Tranzacții” → „Modifică tranzacția”.</p>
     <div class="grid2" id="co-cards"></div>
+  </div>
+
+  <!-- Fereastra Setari: celulele din foaia "Setari si informatii utile" (getSettings / saveSettings) -->
+  <div class="win" id="w-setari" hidden>
+    <div class="panel">
+      <h2>Indicele din MetaTrader</h2>
+      <p class="note">Numele exact al indicelui US30 la brokerul tău (în MetaTrader, fereastra Market Watch). Programul de calcul ia prețurile de la el.</p>
+      <label class="f" id="st-list-box">Alege din MetaTrader-ul tău<select id="st-list"></select></label>
+      <label class="f" id="st-other-box" hidden>Scrie numele exact<input type="text" id="st-sym" autocomplete="off" spellcheck="false" maxlength="30"></label>
+    </div>
+    <div class="panel">
+      <h2>Buffer-ele și pending-ul</h2>
+      <div class="inputs">
+        <label class="f">Buffer KC, Red Line și 3PS (puncte)<input type="number" step="any" min="0" inputmode="decimal" id="st-buffer"></label>
+        <label class="f">Buffer Daily (puncte)<input type="number" step="any" min="0" inputmode="decimal" id="st-bufferDaily"></label>
+        <label class="f">Bare fără activare după care se anulează pending-ul<input type="number" step="1" min="1" inputmode="numeric" id="st-cancelBars"></label>
+      </div>
+      <p class="note">Buy: intrarea = high + buffer + spread, SL = low − buffer. Sell: intrarea = low − buffer, SL = high + buffer + spread. Buffer-ul Daily e pentru semnalele Daily (Bull Bear) și pentru barul Daily al managementurilor Daily. Pending-ul se anulează după atâtea bare din time frame-ul semnalului fără activare, sau mai devreme, dacă prețul atinge SL-ul.</p>
+    </div>
+    <div class="panel">
+      <button type="button" class="go" id="st-save">Salvează setările</button>
+      <p class="note" id="st-msg" role="status" aria-live="polite"></p>
+      <p class="note">Setările noi se folosesc la calculele următoare. Rezultatele deja calculate rămân cum au fost calculate.</p>
+    </div>
   </div>
 
   <!-- Fereastra Semnal nou (notarea; tot aici se modifica o tranzactie) -->
@@ -900,19 +928,60 @@ var WIN_TEXT = {
   tablou: ["Tabloul de bord", "Jurnal back testing US30 · tranzacțiile tale"],
   tranz: ["Tranzacțiile", "Jurnal back testing US30 · tranzacțiile tale"],
   analiza: ["Analiză", "Jurnal back testing US30 · tranzacțiile tale"],
-  compl: ["Ce mai ai de completat", "Jurnal back testing US30 · tranzacțiile tale"]
+  compl: ["Ce mai ai de completat", "Jurnal back testing US30 · tranzacțiile tale"],
+  setari: ["Setări", "Ce folosește programul de calcul: indicele din MetaTrader, buffer-ele, pending-ul"]
 };
 var curWin = "notare", journal = null, loadingJournal = false;
 function showWin(w) {
   curWin = w;
   document.body.dataset.win = w;
-  ["notare", "tablou", "tranz", "analiza", "compl"].forEach(function (x) { $("w-" + x).hidden = x !== w; });
+  ["notare", "tablou", "tranz", "analiza", "compl", "setari"].forEach(function (x) { $("w-" + x).hidden = x !== w; });
   document.querySelectorAll("nav.wins button").forEach(function (b) { b.setAttribute("aria-current", b.dataset.win === w ? "page" : "false"); });
   $("title").textContent = editId && w === "notare" ? "Modifici tranzacția · US30" : WIN_TEXT[w][0];
   $("lead").textContent = WIN_TEXT[w][1];
   $("flt").hidden = ["tablou", "tranz", "analiza"].indexOf(w) < 0;
-  if (w !== "notare") loadJournal();
+  if (w === "setari") loadSettings();
+  else if (w !== "notare") loadJournal();
 }
+
+// ---------------------------------------------------------------- Fereastra Setari
+// Indicele: lista vine din Market Watch-ul MetaTrader-ului ales la instalare (trimisa de ghid); "Alt nume" = scris de mana
+var OTHER = "__alt__", settingsLoaded = false;
+function stShowOther() {
+  var other = $("st-list").value === OTHER || !$("st-list").options.length;
+  $("st-other-box").hidden = !other;
+}
+function fillSettings(v) {
+  var list = (v.symbols || []).slice();
+  if (v.simbol && !list.some(function (x) { return x.name === v.simbol; })) list.unshift({ name: v.simbol, desc: "scris acum în fișier" });
+  $("st-list-box").hidden = !list.length;
+  $("st-list").innerHTML = list.map(function (x) {
+    return '<option value="' + esc(x.name) + '">' + esc(x.name + (x.desc ? " — " + x.desc : "")) + "</option>";
+  }).join("") + (list.length ? '<option value="' + OTHER + '">Alt nume…</option>' : "");
+  if (list.length) $("st-list").value = v.simbol || list[0].name;
+  $("st-sym").value = v.simbol || "";
+  ["buffer", "bufferDaily", "cancelBars"].forEach(function (k) { $("st-" + k).value = String(v[k] || "").replace(",", "."); });
+  stShowOther();
+}
+function loadSettings() {
+  if (settingsLoaded) return;
+  $("st-msg").className = "note"; $("st-msg").textContent = "Se încarcă setările…";
+  gsRun()
+    .withSuccessHandler(function (v) { settingsLoaded = true; fillSettings(v); $("st-msg").textContent = ""; })
+    .withFailureHandler(function (e) { $("st-msg").className = "err"; $("st-msg").textContent = "Setările nu s-au putut citi: " + (e && e.message || e); })
+    .getSettings();
+}
+$("st-list").addEventListener("change", function () { if ($("st-list").value !== OTHER) $("st-sym").value = $("st-list").value; stShowOther(); });
+$("st-save").addEventListener("click", function () {
+  var sym = $("st-list").options.length && $("st-list").value !== OTHER ? $("st-list").value : $("st-sym").value.trim();
+  var v = { simbol: sym, buffer: $("st-buffer").value, bufferDaily: $("st-bufferDaily").value, cancelBars: $("st-cancelBars").value };
+  $("st-save").disabled = true;
+  $("st-msg").className = "note"; $("st-msg").textContent = "Se salvează…";
+  gsRun()
+    .withSuccessHandler(function (r) { $("st-save").disabled = false; fillSettings(r); $("st-msg").className = "ok"; $("st-msg").textContent = "Salvat în fișier."; })
+    .withFailureHandler(function (e) { $("st-save").disabled = false; $("st-msg").className = "err"; $("st-msg").textContent = "Nu s-a salvat: " + (e && e.message || e); })
+    .saveSettings(v);
+});
 document.querySelectorAll("nav.wins button").forEach(function (b) { b.addEventListener("click", function () { showWin(b.dataset.win); }); });
 
 function loadJournal() {

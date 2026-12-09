@@ -30,7 +30,7 @@ import time
 import traceback
 import urllib.request
 
-VERSION = "0.3.1"
+VERSION = "0.3.2"
 # Piesele programului stau langa el (la client: folderul app; pornit cu python\pythonw.exe, fara fereastra).
 # Fara .exe propriu: pe 08.12.2026 .exe-ul facut cu PyInstaller a fost luat drept virus de 7 antivirusuri din 69
 # (si de Windows Defender, "Wacatac.B!ml", o ghicire); Python-ul oficial e semnat si cunoscut.

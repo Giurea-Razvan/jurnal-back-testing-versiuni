@@ -10,6 +10,7 @@
 //               (randul 1); id-ul, datele si ora le scrie ca numere Google Sheets
 //   buildRow  - face randul din raspunsuri (fara tabel; se poate proba si in Node)
 // Ferestrele paginii (Tablou, Tranzactii, Analiza, De completat) si "Modifica tranzactia": Ferestre.js.
+// Fereastra Setari: getSettings / saveSettings (celulele din SETTING_CELLS, in foaia SETTINGS_NAME).
 
 var SHEET_NAME = 'Semnalele notate de tine (din pagina de notare sau de mana)';
 var SETTINGS_NAME = 'Setari si informatii utile';
@@ -62,6 +63,7 @@ var KEY_PROP = 'PAGE_KEY';
 var CALC_PROP = 'CALC_REQUEST';   // ora (ms) la care s-a apasat "Calculeaza"; gol = nicio cerere
 var DONE_PROP = 'CALC_DONE';      // JSON {at, text}: ultimul raspuns al programului de calcul
 var SEEN_PROP = 'PC_SEEN';        // ora (ms) la care programul de calcul a intrebat ultima oara
+var SYMBOLS_PROP = 'MT_SYMBOLS';  // JSON [{name, desc}]: simbolurile din Market Watch, trimise de ghidul instalarii
 var KEY_OK = false;               // pus pe true de handleApi_ / handlePost_ dupa ce cheia s-a potrivit
 
 function pageKey_() {
@@ -110,7 +112,8 @@ function pageTemplate_() {
 
 // Singura usa a paginii catre program: verifica cheia, apoi cheama functia ceruta (doar din lista)
 var API_FUNCS = ['getPageInfo', 'saveEntry', 'getJournalData', 'getEntry', 'updateEntry', 'setExtraFields',
-                 'getFilterPresets', 'saveFilterPreset', 'deleteFilterPreset', 'requestCalculation', 'getCalcStatus'];
+                 'getFilterPresets', 'saveFilterPreset', 'deleteFilterPreset', 'requestCalculation', 'getCalcStatus',
+                 'getSettings', 'saveSettings'];
 function handleApi_(k, name, args) {
   if (!keyMatches_(k)) throw new Error('Cheia paginii nu se potriveste: deschide pagina cu link-ul primit la instalare.');
   if (API_FUNCS.indexOf(name) < 0) throw new Error('Actiune necunoscuta: ' + name);
@@ -188,6 +191,45 @@ function getCalcStatus() {
            now: Date.now() };
 }
 
+// Setarile din fereastra Setari a paginii: celula din foaia de setari si felul valorii. B5 (barele pivotului) nu e
+// aici: numele coloanelor de rezultate au "(5 baruri)" scris in ele si s-ar desparti de valoare.
+var SETTING_CELLS = { simbol: 'B2', buffer: 'B3', bufferDaily: 'B4', cancelBars: 'B6' };
+
+function getSettings() {
+  requireOwner_();
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SETTINGS_NAME);
+  if (!sh) throw new Error('Nu gasesc foaia ' + SETTINGS_NAME + '.');
+  var out = {};
+  Object.keys(SETTING_CELLS).forEach(function (k) { out[k] = sh.getRange(SETTING_CELLS[k]).getDisplayValue(); });
+  var list = [];
+  try { list = JSON.parse(PropertiesService.getScriptProperties().getProperty(SYMBOLS_PROP) || '[]'); } catch (e) { list = []; }
+  out.symbols = list;
+  return out;
+}
+
+// Verifica fiecare valoare inainte sa scrie ceva: ori se scriu toate, ori niciuna
+function saveSettings(v) {
+  requireOwner_();
+  v = v || {};
+  var sym = String(v.simbol || '').trim();
+  if (!/^[A-Za-z0-9._#+\-]{1,30}$/.test(sym)) throw new Error('Numele indicelui nu e bun: doar litere, cifre si . _ # + -, fara spatii.');
+  function num(x, name, min, whole) {
+    var n = Number(String(x).replace(',', '.'));
+    if (String(x).trim() === '' || !isFinite(n) || n < min || (whole && Math.round(n) !== n)) {
+      throw new Error(name + ': scrie un numar ' + (whole ? 'intreg ' : '') + 'de cel putin ' + min + '.');
+    }
+    return n;
+  }
+  var vals = { simbol: sym, buffer: num(v.buffer, 'Buffer KC, Red Line si 3PS', 0, false),
+              bufferDaily: num(v.bufferDaily, 'Buffer Daily', 0, false),
+              cancelBars: num(v.cancelBars, 'Barele dupa care se anuleaza pending-ul', 1, true) };
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SETTINGS_NAME);
+  if (!sh) throw new Error('Nu gasesc foaia ' + SETTINGS_NAME + '.');
+  Object.keys(SETTING_CELLS).forEach(function (k) { sh.getRange(SETTING_CELLS[k]).setValue(vals[k]); });
+  SpreadsheetApp.flush();
+  return getSettings();
+}
+
 // Programul de calcul de pe calculatorul clientului (POST cu JSON {k, action, ...}):
 //   status  - intoarce cererea de calcul (si noteaza ca programul e pornit)
 //   read    - {ranges: ["'Foaie'!A1:B2", ...], shown: true|false} -> valorile: shown = textele cum se vad in
@@ -195,6 +237,8 @@ function getCalcStatus() {
 //   deleteRows - {sheet, rows: [5, 9]} -> sterge randurile (de jos in sus), ex. "De sters dupa scriere" 
 //   write   - {data: [{range, values}, ...]} -> scrie valorile (null = celula ramane cum e)
 //   done    - {text, requestedAt} -> ii spune paginii ce s-a calculat; sterge cererea daca e tot aceea
+//   symbols - {list: [{name, desc}]} -> simbolurile din Market Watch-ul MetaTrader-ului ales (ghidul instalarii),
+//             pentru lista din fereastra Setari
 // Raspunsul e mereu JSON {ok, ...} sau {ok: false, error}.
 function handlePost_(e) {
   var out;
@@ -233,6 +277,12 @@ function handlePost_(e) {
       p.setProperty(DONE_PROP, JSON.stringify({ at: Date.now(), text: String(req.text || '') }));
       if (String(req.requestedAt || '') === (p.getProperty(CALC_PROP) || '')) p.deleteProperty(CALC_PROP);
       out = { ok: true };
+    } else if (req.action === 'symbols') {
+      var list = (req.list || []).slice(0, 500).map(function (x) {
+        return { name: String(x && x.name || '').slice(0, 30), desc: String(x && x.desc || '').slice(0, 80) };
+      }).filter(function (x) { return x.name; });
+      p.setProperty(SYMBOLS_PROP, JSON.stringify(list));
+      out = { ok: true, count: list.length };
     } else {
       throw new Error('actiune necunoscuta: ' + req.action);
     }

@@ -152,7 +152,9 @@ def csv_path(args):
             stop(2, "nu gasesc folderul MQL5 deasupra scriptului.")
         # langa folderul terminalului (MetaTrader5), ca si copia MetaTrader a jurnalului
         folder = os.path.join(os.path.dirname(os.path.dirname(root)), FOLDER)
-    name = re.sub(r'[<>:"/\\|?*]', "_", args["fisier"])
+    # semnele oprite de Windows in nume si semnele invizibile (ex. un Enter ramas in numele fisierului Google,
+    # gasit la proba de client din 09.12.2026: Errno 22); Windows nu primeste nici spatiu sau punct la sfarsit
+    name = re.sub(r'[<>:"/\\|?*\x00-\x1f\x7f]', "_", args["fisier"]).strip(" .") or "jurnal"
     return os.path.join(folder, FOLDER + " - " + name + ".csv")
 
 
