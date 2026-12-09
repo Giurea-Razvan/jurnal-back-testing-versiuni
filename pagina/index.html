@@ -275,6 +275,11 @@ svg.curve { width: 100%; height: 260px; display: block; }
       <p class="note" id="st-msg" role="status" aria-live="polite"></p>
       <p class="note">Setările noi se folosesc la calculele următoare. Rezultatele deja calculate rămân cum au fost calculate.</p>
     </div>
+    <div class="panel">
+      <h2>Fișierul tău din Google Drive</h2>
+      <p class="note">Pentru cine vrea să vadă tabelul cu toate coloanele. Nu e nevoie de el ca să notezi sau să calculezi.</p>
+      <a class="btn" style="display:inline-block;text-decoration:none" id="st-file" href="#" target="_blank" rel="noopener" hidden>Deschide fișierul din Google Drive</a>
+    </div>
   </div>
 
   <!-- Fereastra Semnal nou (notarea; tot aici se modifica o tranzactie) -->
@@ -583,7 +588,7 @@ gsRun().withSuccessHandler(function (info) {
 
 // Butonul "Calculeaza": lasa cererea in fisier; programul de calcul de pe calculatorul tau o vede in cel mult
 // un minut (daca e pornit) si scrie rezultatele. Starea se reciteste la 20 de secunde cat timp e o cerere.
-var calcTimer = 0;
+var calcTimer = 0, lastDoneAt = null;
 function ago(ms) {
   var m = Math.round(ms / 60000);
   if (m < 1) return "acum câteva secunde";
@@ -594,6 +599,14 @@ function ago(ms) {
 function showCalc(c) {
   clearTimeout(calcTimer);
   if (!c) return;
+  // un calcul nou s-a terminat cat pagina era deschisa: jurnalul se citeste din nou (eligibilitatea se scrie la
+  // sfarsitul calculului; la proba de client din 09.12.2026 s-a vazut doar dupa reincarcarea paginii)
+  var doneAt = c.done ? c.done.at : 0;
+  if (lastDoneAt !== null && doneAt !== lastDoneAt) {
+    journal = null;
+    if (curWin !== "notare" && curWin !== "setari") loadJournal();
+  }
+  lastDoneAt = doneAt;
   var pcOn = c.seen && c.now - c.seen < 3 * 60000;
   var t;
   if (c.requested) {
@@ -961,6 +974,7 @@ function fillSettings(v) {
   if (list.length) $("st-list").value = v.simbol || list[0].name;
   $("st-sym").value = v.simbol || "";
   ["buffer", "bufferDaily", "cancelBars"].forEach(function (k) { $("st-" + k).value = String(v[k] || "").replace(",", "."); });
+  if (v.fileUrl) { $("st-file").href = v.fileUrl; $("st-file").hidden = false; }
   stShowOther();
 }
 function loadSettings() {

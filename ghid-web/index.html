@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jurnal back testing – instalare</title>
+<link rel="icon" href="iconita.ico">
+<!-- Ghidul instalarii (din 09.12.2026 el este instalarea). Servit de ghid.py, cu jetonul in adresa (?t=...): atunci
+     pasii fac si verificarile pe calculator. Deschis fara ghid.py (pagina de pe internet), arata doar pasii, de citit.
+     Pasii sunt in STEPS; numele butoanelor din ecranele Google si MetaTrader, in LABELS (o limba noua = o lista noua
+     in LABELS). Chenarele si sagetile se deseneaza peste poze, din coordonatele pe poza de 1100 x 700. -->
+<style>
+:root {
+  --bg: #f3f6fb; --card: #fff; --fg: #17223b; --muted: #5b6785; --line: #dfe5f0;
+  --accent: #2563eb; --accent-2: #1d4ed8; --ok: #15803d; --bad: #c2410c; --mark: #ff2d55;
+  --side: #0f1d3a; --side-fg: #c9d6f2;
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font-size: 17px; line-height: 1.5; }
+.app { display: grid; grid-template-columns: 290px 1fr; min-height: 100vh; }
+aside { background: var(--side); color: var(--side-fg); padding: 22px 16px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+aside .brand { display: flex; gap: 12px; align-items: center; margin-bottom: 22px; }
+aside .brand img { width: 42px; height: 42px; }
+aside .brand b { color: #fff; font-size: 1.05rem; display: block; }
+aside .brand span { font-size: .8rem; opacity: .8; }
+aside h4 { margin: 18px 6px 6px; font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; color: #8fa3cf; }
+aside ol { list-style: none; margin: 0; padding: 0; }
+aside li { display: flex; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 9px; font-size: .9rem; cursor: pointer; }
+aside li .n { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: .78rem; font-weight: 700; background: #22335c; color: #c9d6f2; }
+aside li.done .n { background: #15803d; color: #fff; }
+aside li.cur { background: #1f3566; color: #fff; }
+aside li.cur .n { background: var(--accent); color: #fff; }
+aside li.locked { opacity: .45; cursor: default; }
+main { padding: 34px 44px 120px; max-width: 1060px; }
+.top { display: flex; align-items: center; gap: 14px; color: var(--muted); font-size: .92rem; }
+.bar { flex: 1; height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: linear-gradient(90deg, #3b82f6, #22c55e); border-radius: 99px; transition: width .4s; }
+h1 { font-size: 1.9rem; margin: 18px 0 6px; letter-spacing: -.01em; display: flex; gap: 14px; align-items: center; }
+h1 .big { flex: none; width: 46px; height: 46px; border-radius: 14px; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 1.35rem; }
+.lead { color: var(--muted); margin: 0 0 18px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px 26px; box-shadow: 0 6px 24px rgba(23, 34, 59, .06); margin-bottom: 18px; }
+.do { counter-reset: d; list-style: none; padding: 0; margin: 0; }
+.do > li { position: relative; padding: 8px 0 8px 46px; }
+.do > li::before { counter-increment: d; content: counter(d); position: absolute; left: 0; top: 7px; width: 32px; height: 32px; border-radius: 50%; background: var(--mark); color: #fff; font-weight: 800; display: grid; place-items: center; font-size: .95rem; }
+.lbl { display: inline-block; font-weight: 700; background: #eef3ff; border: 1px solid #c9d7fb; color: #1e3a8a; border-radius: 7px; padding: 0 7px; }
+.alt { color: var(--muted); font-size: .85em; }
+.shot { position: relative; margin: 16px 0 6px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); cursor: zoom-in; background: #fff; }
+.shot img { display: block; width: 100%; }
+.shot svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.shot .hint { position: absolute; right: 10px; bottom: 10px; background: rgba(15, 29, 58, .75); color: #fff; font-size: .78rem; padding: 3px 9px; border-radius: 8px; }
+.nopic { margin: 14px 0; padding: 14px 16px; border: 2px dashed var(--line); border-radius: 14px; color: var(--muted); font-size: .9rem; }
+@keyframes pulse { 0%, 100% { stroke-opacity: 1; } 50% { stroke-opacity: .35; } }
+.mk { animation: pulse 1.6s ease-in-out infinite; }
+.note { background: #fff8e6; border: 1px solid #f6d58a; border-radius: 12px; padding: 10px 14px; margin: 12px 0; font-size: .95rem; }
+.help { margin-top: 12px; }
+.help summary { cursor: pointer; color: var(--accent-2); font-weight: 600; }
+.btn { font: inherit; font-weight: 650; border: 0; border-radius: 12px; padding: 13px 22px; cursor: pointer; background: var(--accent); color: #fff; margin: 6px 8px 6px 0; }
+.btn:hover { background: var(--accent-2); }
+.btn.sec { background: #fff; color: var(--accent-2); border: 2px solid #c9d7fb; }
+.btn.green { background: #16a34a; }
+.btn:disabled { opacity: .5; cursor: default; }
+.choice { display: grid; gap: 12px; margin-top: 8px; }
+.choice button { text-align: left; font: inherit; background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 16px 18px; cursor: pointer; display: flex; gap: 14px; align-items: center; }
+.choice button:hover, .choice button[aria-pressed="true"] { border-color: var(--accent); background: #f3f7ff; }
+.choice b { display: block; font-size: 1.05rem; }
+.choice small { color: var(--muted); font-size: .9rem; }
+.choice .ic { font-size: 1.7rem; flex: none; width: 46px; text-align: center; }
+.res { margin: 10px 0; font-weight: 650; }
+.res.ok { color: var(--ok); } .res.bad { color: var(--bad); }
+.res.wait { color: var(--muted); }
+.spin { display: inline-block; width: 16px; height: 16px; border: 3px solid #c9d7fb; border-top-color: var(--accent); border-radius: 50%; animation: r 1s linear infinite; vertical-align: -3px; margin-right: 8px; }
+@keyframes r { to { transform: rotate(360deg); } }
+input[type="text"], select { font: inherit; width: 100%; padding: 11px 13px; border: 2px solid var(--line); border-radius: 12px; background: #fff; }
+.terms label { display: flex; gap: 12px; align-items: flex-start; border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 8px 0; cursor: pointer; }
+.terms label.no { opacity: .6; }
+.terms input { margin-top: 5px; }
+.nav { position: fixed; left: 290px; right: 0; bottom: 0; background: rgba(255, 255, 255, .92); backdrop-filter: blur(8px); border-top: 1px solid var(--line); padding: 14px 44px; display: flex; justify-content: space-between; align-items: center; }
+.nav .btn { margin: 0; min-width: 170px; }
+.nav .why { color: var(--muted); font-size: .9rem; margin: 0 14px; flex: 1; text-align: right; }
+.lang { display: flex; gap: 10px; flex-wrap: wrap; }
+.lang button { font: inherit; border: 2px solid var(--line); background: #fff; border-radius: 12px; padding: 10px 16px; cursor: pointer; }
+.lang button[aria-pressed="true"] { border-color: var(--accent); background: #eef3ff; font-weight: 700; }
+#zoom { position: fixed; inset: 0; background: rgba(8, 14, 30, .88); display: none; align-items: center; justify-content: center; z-index: 9; cursor: zoom-out; padding: 20px; }
+#zoom.on { display: flex; }
+#zoom .shot { width: min(1500px, 96vw); cursor: zoom-out; margin: 0; }
+.read .nav, .read aside li { cursor: default; }
+.read section.step { margin-bottom: 46px; }
+@media (max-width: 860px) { .app { grid-template-columns: 1fr; } aside { position: static; height: auto; } .nav { left: 0; padding: 12px 16px; } main { padding: 20px 16px 120px; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand"><img src="iconita.ico" alt=""><div><b>Jurnal back testing</b><span id="ver">instalare</span></div></div>
+    <div id="side"></div>
+  </aside>
+  <main id="main"></main>
+</div>
+<div class="nav" id="nav">
+  <button class="btn sec" id="back">‹ Înapoi</button>
+  <span class="why" id="why"></span>
+  <button class="btn" id="next">Mai departe ›</button>
+</div>
+<div id="zoom"></div>
+
+<script>
+"use strict";
+// ------------------------------------------------------------------ legatura cu ghid.py
+var TOKEN = new URLSearchParams(location.search).get("t") || "";
+var LIVE = !!TOKEN;   // fara jeton: pagina de pe internet, doar de citit
+function api(name, body) {
+  return fetch("/api/" + name, { method: "POST", headers: { "Content-Type": "application/json", "X-Token": TOKEN }, body: JSON.stringify(body || {}) })
+    .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || r.status); return j; }); });
+}
+if (LIVE) setInterval(function () { api("ping").catch(function () {}); }, 15000);
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+// ------------------------------------------------------------------ numele butoanelor, pe limbi
+// [cum apare, alt nume posibil]. Google ia limba din contul Google; MetaTrader, din meniul lui.
+var LABELS = {
+  ro: {
+    makeCopy: ["Faceți o copie"], extensions: ["Extensii"], appsScript: ["Script Apps", "Apps Script"],
+    deploy: ["Deploy", "Implementare"], newDeployment: ["New deployment", "Implementare nouă"],
+    webApp: ["Web app", "Aplicație web"], executeAs: ["Execute as", "Execută ca"], me: ["Me", "Eu"],
+    whoAccess: ["Who has access", "Cine are acces"], anyone: ["Oricine", "Anyone"], deployBtn: ["Deploy", "Implementează"],
+    authorize: ["Autorizați accesul"], goUnsafe: ["Go to Pagina jurnalului (unsafe)", "Accesați Pagina jurnalului (nesigur)"],
+    advanced: ["Advanced", "Avansat"], selectAll: ["Select all", "Selectați tot"], cont: ["Continue", "Continuați"],
+    copy: ["Copiază", "Copy"], url: ["Adresa URL", "URL"], done: ["Terminat", "Done"], manage: ["Manage deployments", "Gestionați implementările"],
+    paste: ["Inserați", "Lipire"], ok: ["OK"], deploymentId: ["Deployment ID", "ID implementare"],
+    mtFile: ["Fișier", "File"], mtLogin: ["Conectare la un cont de tranzacționare", "Login to Trade Account"], mtExit: ["Ieșire", "Exit"],
+    savePass: ["Salvează parola", "Save password"], yes: ["Da", "Yes"]
+  },
+  en: {
+    makeCopy: ["Make a copy"], extensions: ["Extensions"], appsScript: ["Apps Script"],
+    deploy: ["Deploy"], newDeployment: ["New deployment"], webApp: ["Web app"], executeAs: ["Execute as"], me: ["Me"],
+    whoAccess: ["Who has access"], anyone: ["Anyone"], deployBtn: ["Deploy"], authorize: ["Authorize access"],
+    goUnsafe: ["Go to Pagina jurnalului (unsafe)"], advanced: ["Advanced"], selectAll: ["Select all"], cont: ["Continue"],
+    copy: ["Copy"], url: ["URL"], done: ["Done"], manage: ["Manage deployments"], paste: ["Paste"], ok: ["OK"],
+    deploymentId: ["Deployment ID"], mtFile: ["File"], mtLogin: ["Login to Trade Account"], mtExit: ["Exit"],
+    savePass: ["Save password"], yes: ["Yes"]
+  }
+};
+var LANG_NAMES = { ro: "Română", en: "English" };
+function L(k) {
+  var x = (LABELS[P.lang] || LABELS.ro)[k] || LABELS.en[k] || [k];
+  return '<span class="lbl">' + esc(x[0]) + "</span>" + (x[1] ? ' <span class="alt">(sau ' + esc(x[1]) + ")</span>" : "");
+}
+function T(s) { return '<span class="lbl">' + esc(s) + "</span>"; }   // nume care nu se traduc (meniul nostru)
+function fill(html) { return html.replace(/\{(\w+)\}/g, function (m, k) { return L(k); }); }
+
+// ------------------------------------------------------------------ linkurile oficiale (verificate 09.12.2026)
+var ICM = {
+  eu: { name: "IC Markets EU", mt5: "https://www.icmarkets.eu/en/forex-trading-platform-metatrader/metatrader-5", demo: "https://www.icmarkets.eu/en/open-trading-account/demo", server: "ICMarketsEU-Demo" },
+  world: { name: "IC Markets", mt5: "https://www.icmarkets.com/global/en/forex-trading-platform-metatrader/metatrader-5", demo: "https://www.icmarkets.com/global/en/open-trading-account/demo", server: "ICMarketsSC-Demo" }
+};
+var MODEL_COPY = "https://docs.google.com/spreadsheets/d/1VxgDpqaCxKUplbXvsiJWEjsUf0iSApfq1UdyR4qT2DQ/copy";
+
+// ------------------------------------------------------------------ pasii
+// chap: capitolul din stanga; only: pasul apare doar pe calea aleasa la MetaTrader (have / icm / own)
+// shots: [{img, marks: [[x1, y1, x2, y2], ...]}] - coordonatele pe poza de 1100 x 700; numerele chenarelor = ordinea clicurilor
+// run: ce face pasul (butoane, verificari); ready(): poate merge mai departe
+var STEPS = [
+  { id: "start", chap: "Început", title: "Bun venit", lead: "Pregătim jurnalul tău de back testing. Durează cam 20 de minute.",
+    body: function () {
+      return '<div class="card"><p><b>În ce limbă îți apar butoanele pe ecran</b> (în Google și în MetaTrader)? Textul ghidului rămâne în română; doar numele butoanelor le scriu cum le vezi tu.</p><div class="lang" id="lang"></div></div>' +
+        '<div class="card"><p><b>Cum lucrăm:</b></p><ul><li>Fiecare pas are un <b>număr</b>. Dacă te încurci, te uiți în stânga la ce pas ești.</li>' +
+        '<li>În poze, <b style="color:var(--mark)">chenarul roșu</b> arată unde apeși, iar cifra din chenar spune ordinea.</li>' +
+        '<li>Apasă pe o poză ca s-o vezi mare.</li><li>Poți închide ghidul oricând: îl redeschizi din meniul Start („Jurnal back testing - ghidul instalării”) și te duce înapoi la pasul la care ai rămas.</li></ul></div>';
+    },
+    run: function () {
+      if (!LIVE) return;
+      $("lang").innerHTML = Object.keys(LABELS).map(function (k) { return '<button data-l="' + k + '" aria-pressed="' + (P.lang === k) + '">' + LANG_NAMES[k] + "</button>"; }).join("");
+      $("lang").querySelectorAll("button").forEach(function (b) { b.onclick = function () { P.lang = b.dataset.l; save(); show(); }; });
+    },
+    ready: function () { return true; } },
+
+  { id: "checks", chap: "Început", title: "Verific calculatorul", lead: "Mă uit dacă are tot ce trebuie.",
+    body: function () { return '<div class="card" id="ck"><p class="res wait"><span class="spin"></span>Verific…</p></div>'; },
+    run: function () {
+      if (!LIVE) { $("ck").innerHTML = "<p>Ghidul verifică singur: Windows pe 64 de biți, cel puțin 3 GB liberi pe disc și legătura la internet.</p>"; return; }
+      api("verifica").then(function (r) {
+        var ok = r.checks.every(function (c) { return c.ok; });
+        $("ck").innerHTML = r.checks.map(function (c) { return '<p class="res ' + (c.ok ? "ok" : "bad") + '">' + (c.ok ? "✔ " : "✘ ") + esc(c.text) + "</p>"; }).join("") +
+          (ok ? "<p>Totul e în regulă.</p>" : '<p>Rezolvă ce e cu ✘ (fă loc pe disc sau conectează internetul), apoi:</p><button class="btn sec" id="again">Verific din nou</button>');
+        P.checksOk = ok; save(); nav();
+        if (!ok) $("again").onclick = show;
+      }).catch(err("ck"));
+    },
+    ready: function () { return !LIVE || P.checksOk; } },
+
+  { id: "mt5", chap: "MetaTrader 5", title: "Ai MetaTrader 5 cu cont demo?", lead: "Programul calculează rezultatele cu prețurile din MetaTrader 5, doar pe un cont DEMO (de probă, gratuit). MetaTrader-ul tău nu e atins: programul lucrează pe o copie a lui.",
+    body: function () {
+      return '<div class="choice" id="ch">' +
+        '<button data-b="have"><span class="ic">✅</span><span><b>Am MetaTrader 5 cu cont demo</b><small>Îl găsesc eu pe calculator.</small></span></button>' +
+        '<button data-b="icm"><span class="ic">🧭</span><span><b>Nu am – ajută-mă (IC Markets, gratuit)</b><small>Te duc pas cu pas: descărcare, instalare, cont demo, intrarea în cont.</small></span></button>' +
+        '<button data-b="own"><span class="ic">🏦</span><span><b>Îmi aleg singur brokerul</b><small>Îți faci singur MetaTrader 5 și contul demo la brokerul tău, apoi continui aici.</small></span></button></div>';
+    },
+    run: function () {
+      $("ch").querySelectorAll("button").forEach(function (b) {
+        b.setAttribute("aria-pressed", P.branch === b.dataset.b);
+        b.onclick = function () { if (!LIVE) return; P.branch = b.dataset.b; save(); go(+1); };
+      });
+    },
+    ready: function () { return !!P.branch; } },
+
+  { id: "icm-region", only: "icm", chap: "MetaTrader 5", title: "Unde locuiești?", lead: "IC Markets are o firmă pentru Uniunea Europeană și una pentru restul lumii. Alege-o pe a ta.",
+    body: function () {
+      return '<div class="choice" id="rg"><button data-r="eu"><span class="ic">🇪🇺</span><span><b>În Uniunea Europeană</b><small>România, Italia, Spania, Germania… → IC Markets EU</small></span></button>' +
+        '<button data-r="world"><span class="ic">🌍</span><span><b>În afara Uniunii Europene</b><small>Marea Britanie, Elveția, SUA… → IC Markets</small></span></button></div>';
+    },
+    run: function () {
+      $("rg").querySelectorAll("button").forEach(function (b) {
+        b.setAttribute("aria-pressed", P.region === b.dataset.r);
+        b.onclick = function () { if (!LIVE) return; P.region = b.dataset.r; save(); go(+1); };
+      });
+    },
+    ready: function () { return !!P.region; } },
+
+  { id: "icm-download", only: "icm", chap: "MetaTrader 5", title: "Descarcă MetaTrader 5", lead: "De pe site-ul oficial IC Markets. E gratuit.",
+    body: function () {
+      return '<div class="card"><ol class="do"><li>Apasă butonul de mai jos. Se deschide pagina IC Markets cu MetaTrader 5.</li>' +
+        "<li>Pe pagină, apasă butonul de descărcare pentru <b>Windows</b>. Fișierul (ex. <i>icmarketsmt5setup.exe</i>) se salvează în <b>Descărcări</b>.</li></ol>" +
+        '<button class="btn" data-open="mt5">Deschide pagina de descărcare</button>' + nopic("pagina IC Markets cu butonul de descărcare") + "</div>";
+    } },
+
+  { id: "icm-install", only: "icm", chap: "MetaTrader 5", title: "Instalează MetaTrader 5", lead: "Programul de instalare al MetaTrader-ului.",
+    body: function () {
+      return fill('<div class="card"><ol class="do"><li>Deschide fișierul descărcat (sus în dreapta, în browser, sau din folderul <b>Descărcări</b>).</li>' +
+        "<li>La întrebarea Windows „Permiteți acestei aplicații să facă modificări?” apasă {yes}.</li>" +
+        "<li>Apasă <b>Next</b> / <b>Următorul</b> până la capăt, apoi <b>Finish</b> / <b>Terminare</b>. MetaTrader se deschide singur.</li>" +
+        "<li>Dacă MetaTrader îți arată o fereastră care te pune să deschizi un cont, <b>închide-o</b> (X). Contul demo se face pe site, la pasul următor: din MetaTrader nu mai merge.</li></ol>" +
+        nopic("instalarea MetaTrader 5 și fereastra de cont de închis") + "</div>");
+    } },
+
+  { id: "icm-demo", only: "icm", chap: "MetaTrader 5", title: "Fă-ți contul demo (în browser)", lead: "Contul demo e gratuit și nu are bani adevărați.",
+    body: function () {
+      return '<div class="card"><ol class="do"><li>Apasă butonul de mai jos. Se deschide formularul de cont demo IC Markets.</li>' +
+        "<li>Completează numele, adresa de e-mail, telefonul și țara.</li>" +
+        "<li>La platformă alege <b>MetaTrader 5</b>. Moneda contului: <b>USD</b>. Restul poate rămâne cum e.</li>" +
+        "<li>Trimite formularul. IC Markets îți arată pe ecran și îți trimite pe e-mail datele contului.</li></ol>" +
+        '<button class="btn" data-open="demo">Deschide formularul de cont demo</button>' + nopic("formularul de cont demo completat") + "</div>";
+    } },
+
+  { id: "icm-login", only: "icm", chap: "MetaTrader 5", title: "Intră în contul demo din MetaTrader", lead: "Cu datele primite de la IC Markets.",
+    body: function () {
+      var srv = ICM[P.region || "eu"].server;
+      return fill('<div class="card"><p>Din e-mailul (sau ecranul) de la IC Markets ai nevoie de trei lucruri: <b>Login</b> (un număr), <b>Parola</b> și <b>Serverul</b> (ex. <i>' + srv + "</i>).</p>" +
+        "<ol class=\"do\"><li>În MetaTrader, sus în stânga: {mtFile} → {mtLogin}.</li><li>Scrie Login-ul și Parola, alege Serverul din listă și bifează {savePass}.</li>" +
+        "<li>Apasă {ok}. Jos în dreapta apare o bară verde (sau un număr): ești conectat.</li>" +
+        "<li>Închide MetaTrader: {mtFile} → {mtExit}. Așa își salvează contul și îl găsesc la pasul următor.</li></ol>" + nopic("fereastra de conectare din MetaTrader") + "</div>");
+    } },
+
+  { id: "own", only: "own", chap: "MetaTrader 5", title: "MetaTrader 5 de la brokerul tău", lead: "Fă tu acești pași, apoi întoarce-te aici.",
+    body: function () {
+      return fill('<div class="card"><ol class="do"><li>Descarcă MetaTrader 5 de pe site-ul brokerului tău și instalează-l.</li>' +
+        "<li>Fă-ți un <b>cont demo</b> pe site-ul brokerului, în browser (din MetaTrader nu mai merge). Primești Login, Parolă și Server.</li>" +
+        "<li>În MetaTrader: {mtFile} → {mtLogin}; scrie datele, bifează {savePass}, apoi {ok}.</li>" +
+        "<li>Închide MetaTrader ({mtFile} → {mtExit}).</li></ol>" +
+        '<div class="note">Brokerul trebuie să aibă indicele Dow Jones (US30, DJ30, US30.cash…). Îl caut eu singur.</div></div>');
+    } },
+
+  { id: "terminal", chap: "MetaTrader 5", title: "Alege MetaTrader-ul cu contul demo", lead: "Am căutat MetaTrader 5 pe calculatorul tău.",
+    body: function () { return '<div class="card"><div class="terms" id="tl"><p class="res wait"><span class="spin"></span>Caut…</p></div><button class="btn sec" id="again">Caut din nou</button><button class="btn sec" id="pick">Aleg eu folderul MetaTrader…</button></div>'; },
+    run: function () {
+      if (!LIVE) { $("tl").innerHTML = "<p>Ghidul arată aici MetaTrader-ele găsite pe calculator, cu contul din fiecare. Alegi unul cu cont demo.</p>"; return; }
+      $("again").onclick = show;
+      $("pick").onclick = function () {
+        api("alege-folder").then(function (r) { if (r.ok) { P.extra = r.terminal; save(); show(); } else if (r.text) alert(r.text); });
+      };
+      api("terminale").then(function (r) {
+        var list = r.list.slice();
+        if (P.extra && !list.some(function (t) { return t.terminal.toLowerCase() === P.extra.terminal.toLowerCase(); })) list.unshift(P.extra);
+        TERMS = list;
+        if (!list.length) {
+          $("tl").innerHTML = '<p class="res bad">✘ Nu găsesc MetaTrader 5. Întoarce-te un pas și alege „Nu am – ajută-mă”, sau, dacă știi unde e, apasă „Aleg eu folderul”.</p>';
+          return;
+        }
+        if (!P.terminal || !list.some(function (t) { return t.demo && t.terminal === P.terminal.terminal; })) {
+          var d = list.filter(function (t) { return t.demo; })[0];
+          P.terminal = d || null; save();
+        }
+        $("tl").innerHTML = list.map(function (t, i) {
+          return '<label class="' + (t.demo ? "" : "no") + '"><input type="radio" name="t" value="' + i + '"' + (P.terminal && P.terminal.terminal === t.terminal ? " checked" : "") + (t.demo ? "" : " disabled") +
+            "><span><b>" + esc(t.name) + "</b> – " + (t.demo ? '<span style="color:var(--ok)">' + esc(t.state) + " ✔</span>" : '<span style="color:var(--bad)">' + esc(t.state) + "</span>") +
+            '<br><small style="color:var(--muted)">' + esc(t.terminal) + "</small></span></label>";
+        }).join("") + (list.some(function (t) { return t.demo; }) ? "" : '<p class="res bad">Niciunul nu are cont demo salvat. Intră în contul demo din MetaTrader ({mtFile} → {mtLogin}), bifează „Salvează parola”, închide MetaTrader și apasă „Caut din nou”.</p>'.replace(/\{(\w+)\}/g, function (m, k) { return L(k); }));
+        $("tl").querySelectorAll("input").forEach(function (x) { x.onchange = function () { P.terminal = TERMS[+x.value]; P.symbol = ""; save(); nav(); }; });
+        nav();
+      }).catch(err("tl"));
+    },
+    ready: function () { return !LIVE || !!(P.terminal && P.terminal.demo); } },
+
+  { id: "copy", chap: "Fișierul tău Google", title: "Fă-ți copia jurnalului", lead: "Jurnalul tău stă în Google Drive-ul tău. Îl faci dintr-un fișier model gol.",
+    body: function () {
+      return fill('<div class="card"><ol class="do"><li>Apasă butonul de mai jos. Dacă Google îți cere, intră în contul tău Google.</li>' +
+        "<li>Apasă butonul albastru {makeCopy}.</li><li>Se deschide copia ta, cu numele „Copie a Jurnal back testing…”. <b>Las-o deschisă</b>: lucrăm în ea la pașii următori.</li></ol>" +
+        '<button class="btn" data-open="copy">Deschide fișierul jurnalului</button>' + nopic("pagina Google „Faceți o copie”") + "</div>");
+    } },
+
+  { id: "appsscript", chap: "Fișierul tău Google", title: "Deschide Apps Script", lead: "Aici pornești pagina ta de notare. Pare tehnic, dar sunt doar clicuri.",
+    shots: [{ img: "ghid-poza-extensii.jpg", marks: [[426, 84, 476, 103], [425, 157, 672, 182]] }],
+    body: function () { return fill('<div class="card"><ol class="do"><li>În copia ta, sus în meniu, apasă {extensions}.</li><li>Apasă {appsScript}. Se deschide un tab nou.</li></ol>' + shots(this) + "</div>"); } },
+
+  { id: "deploy", chap: "Fișierul tău Google", title: "Deploy → New deployment", lead: "În tabul nou, „Apps Script”.",
+    shots: [{ img: "ghid-poza-deploy.jpg", marks: [[866, 68, 957, 100], [868, 111, 997, 144]] }],
+    body: function () { return fill('<div class="card"><ol class="do"><li>Sus în dreapta, apasă butonul albastru {deploy}.</li><li>Apasă {newDeployment}.</li></ol>' + shots(this) + "</div>"); } },
+
+  { id: "webapp", chap: "Fișierul tău Google", title: "Alege „Web app”", lead: "Spui că e o pagină web.",
+    shots: [{ img: "ghid-poza-web-app.jpg", marks: [[378, 193, 412, 226], [378, 229, 527, 260]] }],
+    body: function () { return fill('<div class="card"><ol class="do"><li>Lângă „Select type”, apasă rotița ⚙.</li><li>Apasă {webApp}.</li></ol>' + shots(this) + "</div>"); } },
+
+  { id: "access", chap: "Fișierul tău Google", title: "Cine poate deschide pagina", lead: "Pagina ta merge cu contul tău, iar programul de calcul trebuie să poată vorbi cu ea.",
+    shots: [{ img: "ghid-poza-acces.jpg", marks: [[420, 346, 832, 392], [420, 419, 832, 466], [755, 568, 832, 600]] }],
+    body: function () {
+      return fill('<div class="card"><ol class="do"><li>La {executeAs} trebuie să scrie {me} și adresa ta de e-mail (de obicei e deja așa).</li>' +
+        "<li>La {whoAccess} alege {anyone}.</li><li>Apasă {deployBtn}.</li></ol>" + shots(this) +
+        '<div class="note">„Oricine” nu înseamnă că oricine îți vede jurnalul: pagina se deschide doar cu link-ul tău secret, pe care îl faci la pasul ' + stepNo("link") + '.</div></div>');
+    } },
+
+  { id: "authorize", chap: "Fișierul tău Google", title: "Autorizează accesul", lead: "Google te întreabă dacă dai voie paginii tale să lucreze cu jurnalul tău.",
+    shots: [{ img: "ghid-poza-autorizeaza.jpg", marks: [[269, 231, 402, 263]] }],
+    body: function () { return fill('<div class="card"><ol class="do"><li>Apasă {authorize}.</li><li>Se deschide o fereastră Google: alege contul tău.</li></ol>' + shots(this) + "</div>"); } },
+
+  { id: "unverified", chap: "Fișierul tău Google", title: "„Google hasn’t verified this app”", lead: "Mesaj normal: pagina e făcută de tine (din copia ta), nu de o firmă verificată de Google.",
+    shots: [{ img: "ghid-poza-neverificat.jpg", marks: [[428, 437, 602, 456]] }],
+    body: function () {
+      return fill('<div class="card"><ol class="do"><li>Apasă linkul mic {goUnsafe}.</li></ol><p>Dacă nu vezi linkul, apasă întâi {advanced}, jos în fereastră.</p>' + shots(this) + "</div>");
+    } },
+
+  { id: "allow", chap: "Fișierul tău Google", title: "Dă voie paginii", lead: "Lista cu ce poate face pagina ta.",
+    shots: [{ img: "ghid-poza-selecteaza-tot.jpg", marks: [[383, 273, 468, 299]] }, { img: "ghid-poza-continua.jpg", marks: [[557, 540, 725, 574]], n0: 2 }],
+    body: function () { return fill('<div class="card"><ol class="do"><li>Bifează {selectAll}.</li><li>Derulează în jos și apasă {cont}.</li></ol>' + shots(this) + "</div>"); } },
+
+  { id: "copyurl", chap: "Fișierul tău Google", title: "Copiază adresa paginii", lead: "Apare fereastra cu „Web app”. Copiezi adresa de sub ea.",
+    shots: [{ img: "ghid-poza-copiaza-adresa.jpg", marks: [[268, 431, 338, 452], [747, 568, 833, 600]] }],
+    body: function () {
+      return fill('<div class="card"><ol class="do"><li>Apasă {copy} de <b>sub {url}</b> (cel de jos; nu pe cel de sub {deploymentId}).</li><li>Apasă {done}.</li></ol>' + shots(this) +
+        '<p><b>Apoi apasă aici</b>, ca să păstrez și eu adresa (dacă se pierde, ți-o dau înapoi):</p><button class="btn" id="grab">Am apăsat „Copiază”</button><p class="res" id="gr"></p>' + lostUrl() + "</div>");
+    },
+    run: function () {
+      if (!LIVE) return;
+      if (P.execUrl) { $("gr").className = "res ok"; $("gr").textContent = "✔ Am păstrat adresa."; }
+      $("grab").onclick = function () {
+        api("citeste-memoria").then(function (r) {
+          var t = (r.text || "").trim().replace(/\?.*$/, "");
+          if (/^https:\/\/script\.google\.com\/.+\/exec$/.test(t)) { P.execUrl = t; save(); $("gr").className = "res ok"; $("gr").textContent = "✔ Am păstrat adresa. Acum apasă „" + labelText("done") + "” în Google, apoi „Mai departe”."; nav(); }
+          else { $("gr").className = "res bad"; $("gr").textContent = "✘ În memorie nu e adresa paginii (trebuie să se termine cu /exec). Apasă din nou „" + labelText("copy") + "” de sub „" + labelText("url") + "”."; }
+        });
+      };
+    },
+    ready: function () { return !LIVE || !!P.execUrl; } },
+
+  { id: "reload", chap: "Fișierul tău Google", title: "Înapoi la fișier și reîncarcă", lead: "Meniul paginii apare abia după reîncărcare.",
+    shots: [{ img: "ghid-poza-reincarca.jpg", marks: [[28, 1, 212, 28], [28, 33, 53, 57]] }],
+    body: function () { return '<div class="card"><ol class="do"><li>Sus, apasă primul tab, cel cu „Copie a Jurnal back testing…”.</li><li>Apasă săgeata rotundă ↻ de lângă adresă. Pagina se încarcă din nou.</li></ol>' + shots(this) + "</div>"; } },
+
+  { id: "menu", chap: "Fișierul tău Google", title: "Fă link-ul paginii tale", lead: "Din meniul jurnalului.",
+    shots: [{ img: "ghid-poza-meniu-link.jpg", marks: [[518, 84, 627, 104], [517, 157, 772, 185]] }],
+    body: function () {
+      return '<div class="card"><ol class="do"><li>Așteaptă câteva secunde: sus, la capătul meniului, apare ' + T("Jurnal back testing") + ". Apasă-l.</li><li>Apasă " + T("Fa link-ul paginii (cheie noua)") + ".</li></ol>" + shots(this) +
+        '<div class="note">Prima dată Google poate cere din nou voie („Autorizare necesară”): fă la fel ca la pașii ' + stepNo("authorize") + '–' + stepNo("allow") + ', apoi pornește din nou meniul.</div></div>';
+    } },
+
+  { id: "paste", chap: "Fișierul tău Google", title: "Lipește adresa și apasă OK", lead: "Fereastra „Link-ul paginii” îți cere adresa pe care ai copiat-o la pasul „Copiază adresa paginii”.",
+    shots: [{ img: "ghid-poza-lipeste-adresa.jpg", marks: [[353, 373, 752, 414], [703, 435, 747, 460]] }],
+    body: function () {
+      return fill('<div class="card"><ol class="do"><li>Clic dreapta în căsuță, apoi {paste}.</li><li>Apasă {ok}.</li></ol>' + shots(this) +
+        '<p>Dacă în căsuță nu apare nimic, pun eu din nou adresa în memorie:</p><button class="btn sec" id="put">Pune din nou adresa în memorie</button><p class="res" id="pr"></p></div>');
+    },
+    run: function () {
+      if (!LIVE) return;
+      $("put").onclick = function () {
+        if (!P.execUrl) { $("pr").className = "res bad"; $("pr").textContent = "✘ Nu am adresa: întoarce-te la pasul cu „Copiază adresa”."; return; }
+        api("pune-in-memorie", { text: P.execUrl }).then(function () { $("pr").className = "res ok"; $("pr").textContent = "✔ E în memorie. Fă din nou clic dreapta → " + labelText("paste") + "."; });
+      };
+    } },
+
+  { id: "link", chap: "Fișierul tău Google", title: "Copiază link-ul paginii tale", lead: "Ultimul pas în Google.",
+    body: function () {
+      return '<div class="card"><ol class="do"><li>Apare fereastra „Link-ul paginii tale”. Apasă butonul albastru ' + T("Copiaza link-ul") + ".</li><li>Apasă butonul de mai jos.</li></ol>" +
+        '<button class="btn" id="getlink">Am copiat link-ul – verifică-l</button><p class="res" id="lr"></p>' +
+        '<details class="help"><summary>Nu merge? Lipește link-ul de mână</summary><p>Link-ul începe cu https://script.google.com/ și se termină cu <b>?k=</b> și o cheie lungă.</p><input type="text" id="lk" spellcheck="false"><button class="btn sec" id="chk">Verifică</button></details>' +
+        '<details class="help"><summary>Am închis fereastra / am pierdut link-ul</summary><p>Link-ul e scris și în foaia ' + T("Setari si informatii utile") + ", în celula <b>B8</b>. Clic dreapta pe B8 → Copiază, apoi apasă butonul de mai sus.</p>" + shots({ shots: [{ img: "ghid-poza-b8.jpg", marks: [[338, 388, 630, 412], [760, 671, 917, 697]] }] }) + "</details>" +
+        '<div class="note">Link-ul e doar al tău: cine îl are îți poate vedea jurnalul. Nu-l trimite nimănui.</div>';
+    },
+    run: function () {
+      if (!LIVE) return;
+      if (P.url) { $("lr").className = "res ok"; $("lr").textContent = "✔ Pagina răspunde: fișierul „" + P.file + "”."; }
+      $("lk").value = P.url ? P.url + "?k=" + P.key : (STATE.prefill || "");
+      function check(text) {
+        $("lr").className = "res wait"; $("lr").innerHTML = '<span class="spin"></span>Verific link-ul…';
+        api("verifica-link", { link: text }).then(function (r) {
+          $("lr").className = "res " + (r.ok ? "ok" : "bad"); $("lr").textContent = (r.ok ? "✔ " : "✘ ") + r.text;
+          if (r.ok) { P.url = r.url; P.key = r.key; P.file = r.file; save(); nav(); }
+        }).catch(err("lr"));
+      }
+      $("getlink").onclick = function () { api("citeste-memoria").then(function (r) { check(r.text || ""); }); };
+      $("chk").onclick = function () { check($("lk").value); };
+    },
+    ready: function () { return !LIVE || !!P.url; } },
+
+  { id: "index", chap: "Pornire", title: "Indicele US30 din MetaTrader-ul tău", lead: "Fiecare broker numește altfel indicele (US30, DJ30, US30.cash…). Îl caut eu în lista întreagă a brokerului.",
+    body: function () {
+      return '<div class="card" id="ix"><p class="res wait"><span class="spin"></span>Caut indicele în MetaTrader… Prima dată durează 1–3 minute: fac o copie a MetaTrader-ului pentru calcul (MetaTrader-ul tău nu e atins).</p></div>' +
+        '<div class="note">Fib-ul pentru management trage-l pe graficul aceluiași broker: prețurile diferă puțin de la un broker la altul.</div>';
+    },
+    run: function () {
+      if (!LIVE) { $("ix").innerHTML = "<p>Ghidul caută singur indicele Dow Jones în lista brokerului și îl scrie în fișierul tău. Îl poți schimba oricând din pagină, fereastra „Setări”.</p>"; return; }
+      function write(sym) {
+        $("ixr").className = "res wait"; $("ixr").innerHTML = '<span class="spin"></span>Scriu în fișierul tău…';
+        api("scrie-indice", { url: P.url, key: P.key, symbol: sym, indices: INDICES }).then(function (r) {
+          $("ixr").className = "res " + (r.ok ? "ok" : "bad"); $("ixr").textContent = (r.ok ? "✔ " : "✘ ") + r.text;
+          if (r.ok) { P.symbol = sym; save(); nav(); }
+        }).catch(err("ixr"));
+      }
+      api("indice", { terminal: P.terminal }).then(function (r) {
+        INDICES = r.indices || [];
+        var opts = INDICES.map(function (x) { return '<option value="' + esc(x.name) + '">' + esc(x.name + (x.desc ? " — " + x.desc : "")) + "</option>"; }).join("");
+        $("ix").innerHTML = (r.found ? '<p class="res ok">✔ Am găsit: ' + esc(r.found.name) + (r.found.desc ? " (" + esc(r.found.desc) + ")" : "") + "</p>" : '<p class="res bad">Nu am găsit singur Dow Jones printre cele ' + r.count + " simboluri. Alege-l din listă:</p>") +
+          '<label>Indicele folosit la calcul<select id="sym">' + (r.found && !INDICES.some(function (x) { return x.name === r.found.name; }) ? '<option value="' + esc(r.found.name) + '">' + esc(r.found.name) + "</option>" : "") + opts + "</select></label>" +
+          '<button class="btn" id="wr">Scrie în fișierul meu</button><p class="res" id="ixr"></p>';
+        if (P.symbol || r.found) $("sym").value = P.symbol || r.found.name;
+        $("wr").onclick = function () { write($("sym").value); };
+        if (r.found && !P.symbol) write(r.found.name);
+        else if (P.symbol) { $("ixr").className = "res ok"; $("ixr").textContent = "✔ Scris în fișier: " + P.symbol + "."; }
+      }).catch(err("ix"));
+    },
+    ready: function () { return !LIVE || !!P.symbol; } },
+
+  { id: "startprog", chap: "Pornire", title: "Pornesc programul de calcul", lead: "Ultimul pas pe calculator.",
+    body: function () {
+      return '<div class="card"><p>Când apeși butonul: îți salvez alegerile, pun programul să pornească singur cu Windows, pun pe desktop iconița „Jurnal back testing” (îți deschide pagina) și pornesc programul.</p>' +
+        '<button class="btn green" id="go">Pornește programul</button><p class="res" id="sr"></p></div>';
+    },
+    run: function () {
+      if (!LIVE) return;
+      if (P.started) { $("sr").className = "res ok"; $("sr").textContent = "✔ Programul merge și vorbește cu pagina ta."; }
+      $("go").onclick = function () {
+        $("go").disabled = true; $("sr").className = "res wait"; $("sr").innerHTML = '<span class="spin"></span>Pornesc și verific că vorbește cu pagina ta (până la un minut)…';
+        api("porneste", { url: P.url, key: P.key, terminal: P.terminal }).then(function (r) {
+          var t0 = Date.now();
+          (function poll() {
+            api("stare-program", { since: r.since }).then(function (s) {
+              var el = (Date.now() - t0) / 1000;
+              if (/^rau/.test(s.state)) { $("sr").className = "res bad"; $("sr").textContent = "✘ Programul a pornit, dar " + s.state.slice(5); $("go").disabled = false; }
+              else if (s.state === "pornit" && el > 20) { P.started = true; save(); $("sr").className = "res ok"; $("sr").textContent = "✔ Programul merge și vorbește cu pagina ta."; nav(); }
+              else if (el > 90) { $("sr").className = "res bad"; $("sr").textContent = "✘ Programul nu a răspuns în 90 de secunde. Încearcă din nou."; $("go").disabled = false; }
+              else setTimeout(poll, 2000);
+            });
+          })();
+        }).catch(function (e) { $("go").disabled = false; err("sr")(e); });
+      };
+    },
+    ready: function () { return !LIVE || !!P.started; } },
+
+  { id: "end", chap: "Pornire", title: "Gata! Jurnalul tău e pregătit", lead: "De acum notezi tranzacțiile în pagina ta și apeși „Calculează rezultatele”.",
+    shots: [{ img: "ghid-poza-iconita.jpg", marks: [[346, 306, 390, 347]] }, { img: "ghid-poza-pagina.jpg", marks: [[329, 206, 481, 241]], n0: 2 }],
+    body: function () {
+      return '<div class="card"><ol class="do"><li>Pagina ta se deschide cu iconița „Jurnal back testing” de pe desktop (și de pe telefon, cu același link).</li>' +
+        "<li>După ce notezi, apeși „Calculează rezultatele”. Calculatorul trebuie să fie pornit: programul lucrează singur, fără fereastră, și se pune singur la zi.</li></ol>" + shots(this) +
+        (LIVE ? '<button class="btn green" id="openp">Deschide pagina jurnalului</button>' : "") + "</div>";
+    },
+    run: function () { if (LIVE && P.url) $("openp").onclick = function () { api("deschide", { url: P.url + "?k=" + P.key }); }; } }
+];
+
+// ------------------------------------------------------------------ pozele cu chenare si sageti
+function nopic(what) { return '<div class="nopic">📷 Aici va fi poza: ' + esc(what) + ".</div>"; }
+function shots(step) {
+  return (step.shots || []).map(function (s) {
+    var n0 = s.n0 || 1, many = s.marks.length > 1 || (step.shots || []).length > 1;
+    var g = s.marks.map(function (m, i) {
+      var x1 = m[0], y1 = m[1], x2 = m[2], y2 = m[3], cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
+      // sageata vine din stanga chenarului (sau din dreapta, daca in stanga nu e loc), putin de jos, oblic
+      var left = x1 > 170, sy = Math.min(680, cy + 55), sx = left ? x1 - 135 : x2 + 135;
+      var ex = left ? x1 - 5 : x2 + 5, ey = cy;
+      var a = Math.atan2(ey - sy, ex - sx), h = 14;
+      var head = (ex) + "," + (ey) + " " + (ex - h * Math.cos(a - .45)) + "," + (ey - h * Math.sin(a - .45)) + " " + (ex - h * Math.cos(a + .45)) + "," + (ey - h * Math.sin(a + .45));
+      var num = many ? '<circle cx="' + (x1 - 2) + '" cy="' + (y1 - 2) + '" r="13" fill="#ff2d55" stroke="#fff" stroke-width="2.5"/><text x="' + (x1 - 2) + '" y="' + (y1 + 3) + '" font-size="15" font-weight="800" fill="#fff" text-anchor="middle" font-family="Segoe UI">' + (n0 + i) + "</text>" : "";
+      return '<rect class="mk" x="' + (x1 - 3) + '" y="' + (y1 - 3) + '" width="' + (x2 - x1 + 6) + '" height="' + (y2 - y1 + 6) + '" rx="7" fill="rgba(255,45,85,.08)" stroke="#ff2d55" stroke-width="4"/>' +
+        '<line x1="' + sx + '" y1="' + sy + '" x2="' + (ex - 10 * Math.cos(a)) + '" y2="' + (ey - 10 * Math.sin(a)) + '" stroke="#ff2d55" stroke-width="5" stroke-linecap="round"/>' +
+        '<polygon points="' + head + '" fill="#ff2d55"/>' + num;
+    }).join("");
+    return '<div class="shot" data-zoom="1"><img src="' + s.img + '" alt="" loading="lazy"><svg viewBox="0 0 1100 700" preserveAspectRatio="none">' + g + '</svg><span class="hint">Apasă ca s-o vezi mare</span></div>';
+  }).join("");
+}
+document.addEventListener("click", function (e) {
+  var s = e.target.closest && e.target.closest(".shot[data-zoom]");
+  if (s && !s.closest("#zoom")) { $("zoom").innerHTML = s.outerHTML; $("zoom").classList.add("on"); return; }
+  if (e.target.closest && e.target.closest("#zoom")) { $("zoom").classList.remove("on"); return; }
+  var o = e.target.closest && e.target.closest("[data-open]");
+  if (o) {
+    var url = { copy: MODEL_COPY, mt5: ICM[P.region || "eu"].mt5, demo: ICM[P.region || "eu"].demo }[o.dataset.open];
+    if (LIVE) api("deschide", { url: url }); else window.open(url, "_blank", "noopener");
+  }
+});
+function lostUrl() {
+  return '<details class="help"><summary>Am închis fereastra fără să copiez adresa</summary><p>În Apps Script: săgeata de lângă {deploy} → {manage}, apoi {copy} de sub {url}.</p>'.replace(/\{(\w+)\}/g, function (m, k) { return L(k); }) +
+    shots({ shots: [{ img: "ghid-poza-gestioneaza.jpg", marks: [[866, 68, 957, 100], [868, 148, 997, 178]] }, { img: "ghid-poza-adresa-din-nou.jpg", marks: [[421, 506, 489, 527]], n0: 3 }] }) + "</details>";
+}
+function labelText(k) { var x = (LABELS[P.lang] || LABELS.ro)[k] || [k]; return x[0]; }
+function err(id) { return function (e) { var el = $(id); if (el) { el.className = "res bad"; el.textContent = "✘ " + (e && e.message ? e.message : e); } }; }
+
+// ------------------------------------------------------------------ starea si navigarea
+var P = { lang: (navigator.language || "ro").slice(0, 2) === "ro" ? "ro" : "en", step: "start" };
+var STATE = {}, TERMS = [], INDICES = [];
+function visible() { return STEPS.filter(function (s) { return !s.only || s.only === P.branch; }); }
+function stepNo(id) { var v = document.body.classList.contains("read") ? STEPS : visible(); for (var i = 0; i < v.length; i++) if (v[i].id === id) return i + 1; return "?"; }
+function save() { if (LIVE) api("progres", { data: P }).catch(function () {}); }
+function cur() { var v = visible(); for (var i = 0; i < v.length; i++) if (v[i].id === P.step) return i; return 0; }
+function go(d) { var v = visible(), i = cur() + d; if (i >= 0 && i < v.length) { P.step = v[i].id; save(); show(); window.scrollTo(0, 0); } }
+function nav() {
+  var v = visible(), i = cur(), s = v[i];
+  var ok = !s.ready || s.ready();
+  $("back").style.visibility = i > 0 ? "visible" : "hidden";
+  $("next").textContent = i === v.length - 1 ? "Închide" : "Mai departe ›";
+  $("next").disabled = !ok;
+  $("why").textContent = ok ? "" : "Butonul se aprinde când pasul e gata.";
+  if (s.id === "mt5") { $("next").disabled = !P.branch; }
+}
+function side() {
+  var v = visible(), i = cur(), html = "", chap = "";
+  v.forEach(function (s, k) {
+    if (s.chap !== chap) { html += (chap ? "</ol>" : "") + "<h4>" + esc(s.chap) + "</h4><ol>"; chap = s.chap; }
+    html += '<li class="' + (k < i ? "done" : k === i ? "cur" : "locked") + '" data-k="' + k + '"><span class="n">' + (k < i ? "✓" : k + 1) + "</span>" + esc(s.title) + "</li>";
+  });
+  $("side").innerHTML = html + "</ol>";
+  $("side").querySelectorAll("li.done").forEach(function (li) { li.onclick = function () { P.step = visible()[+li.dataset.k].id; save(); show(); }; });
+}
+function show() {
+  var v = visible(), i = cur(), s = v[i];
+  $("main").innerHTML = '<div class="top"><span>Pasul ' + (i + 1) + " din " + v.length + '</span><div class="bar"><i style="width:' + Math.round((i + 1) / v.length * 100) + '%"></i></div><span>' + esc(s.chap) + "</span></div>" +
+    '<h1><span class="big">' + (i + 1) + "</span>" + esc(s.title) + '</h1><p class="lead">' + esc(s.lead || "") + "</p>" + s.body.call(s);
+  side(); nav();
+  if (s.run) s.run.call(s);
+}
+$("back").onclick = function () { go(-1); };
+$("next").onclick = function () {
+  var v = visible();
+  if (cur() === v.length - 1) { if (LIVE) api("inchide").finally(function () { window.close(); }); else window.close(); return; }
+  go(+1);
+};
+
+// pagina de citit (fara ghid.py): toti pasii unul sub altul, pe toate caile
+function showAll() {
+  document.body.classList.add("read");
+  $("nav").style.display = "none";
+  P.branch = "icm"; P.region = "eu";
+  var chap = "", html = '<h1>Ghidul instalării – Jurnal back testing</h1><p class="lead">Toți pașii, cu poze. Instalarea îi face împreună cu tine; aici îi poți citi înainte sau când ceri ajutor.</p>';
+  STEPS.forEach(function (s, k) {
+    if (s.chap !== chap) { html += '<h2 style="margin-top:40px">' + esc(s.chap) + "</h2>"; chap = s.chap; }
+    html += '<section class="step"><h1><span class="big">' + (k + 1) + "</span>" + esc(s.title) + (s.only ? ' <small style="font-size:.9rem;color:var(--muted)">(' + { icm: "doar dacă nu ai MetaTrader: IC Markets", own: "doar dacă îți alegi singur brokerul" }[s.only] + ")</small>" : "") + '</h1><p class="lead">' + esc(s.lead || "") + "</p>" + s.body.call(s) + "</section>";
+  });
+  $("main").innerHTML = html;
+  $("side").innerHTML = "<h4>Limba butoanelor</h4>" + '<div class="lang" id="lang2"></div>';
+  $("lang2").innerHTML = Object.keys(LABELS).map(function (k) { return '<button data-l="' + k + '" aria-pressed="' + (P.lang === k) + '">' + LANG_NAMES[k] + "</button>"; }).join("");
+  $("lang2").querySelectorAll("button").forEach(function (b) { b.onclick = function () { P.lang = b.dataset.l; showAll(); }; });
+  STEPS.forEach(function (s) { if (s.run) try { s.run.call(s); } catch (e) {} });
+}
+
+if (LIVE) {
+  api("stare").then(function (st) {
+    STATE = st;
+    if (st.version) $("ver").textContent = "instalare · versiunea " + st.version;
+    var p = st.progress || {};
+    if (p.step) P = Object.assign(P, p);
+    show();
+  }).catch(function () { show(); });
+} else showAll();
+</script>
+</body>
+</html>

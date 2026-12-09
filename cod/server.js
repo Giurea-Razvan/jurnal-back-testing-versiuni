@@ -140,7 +140,7 @@ function setupPageKey() {
   var props = PropertiesService.getScriptProperties();
   var old = props.getProperty(URL_PROP) || '';
   var ask = ui.prompt('Link-ul paginii',
-    'Lipeste aici adresa aplicatiei web, din fereastra Implementare (se termina cu /exec).' +
+    'Lipeste aici adresa aplicatiei web (Web app, Adresa URL), din fereastra Deploy / Implementare (se termina cu /exec).' +
     (old ? '\n\nGol = ramane adresa de acum:\n' + old : ''), ui.ButtonSet.OK_CANCEL);
   if (ask.getSelectedButton() !== ui.Button.OK) return;
   var url = ask.getResponseText().trim().replace(/\?.*$/, '') || old;
@@ -152,10 +152,24 @@ function setupPageKey() {
   props.setProperty(URL_PROP, url);
   props.setProperty(KEY_PROP, key);
   var link = url + '?k=' + key;
-  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SETTINGS_NAME);
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(SETTINGS_NAME);
   if (sh) sh.getRange('B8').setValue(link);
-  ui.alert('Link-ul paginii tale (pastreaza-l doar pentru tine; e scris si in B8 din "' + SETTINGS_NAME + '"):\n\n' + link +
-    '\n\nCheia pentru programul de calcul:\n\n' + key);
+  // "Fa o copie" din Google pune un Enter la sfarsitul numelui copiei (proba de client, 09.12.2026): il scot
+  var clean = ss.getName().replace(/[\u0000-\u001f\u007f]+/g, ' ').trim();
+  try { if (clean && clean !== ss.getName()) ss.rename(clean); } catch (e) { /* numele ramane; programul il curata oricum */ }
+  // Fereastra cu un singur buton "Copiaza link-ul": din fereastra simpla (ui.alert) link-ul se copia greu
+  var h = '<div style="font:15px Arial,sans-serif;color:#222">' +
+    '<p>Link-ul paginii tale e gata. Apasa butonul albastru, apoi intoarce-te in ghidul instalarii.</p>' +
+    '<textarea id="l" readonly style="width:100%;height:70px;font:13px monospace">' + link + '</textarea>' +
+    '<p><button id="b" style="font:bold 16px Arial;background:#1a73e8;color:#fff;border:0;border-radius:8px;padding:12px 22px;cursor:pointer">Copiaza link-ul</button>' +
+    ' <span id="m" style="color:#188038;font-weight:bold"></span></p>' +
+    '<p style="color:#666;font-size:13px">Pastreaza-l doar pentru tine: cine il are iti poate vedea jurnalul. E scris si in celula B8 din "' +
+    SETTINGS_NAME + '".</p></div>' +
+    '<script>document.getElementById("b").onclick=function(){var t=document.getElementById("l");t.focus();t.select();' +
+    'var ok=false;try{ok=document.execCommand("copy");}catch(e){}' +
+    'document.getElementById("m").textContent=ok?"Copiat!":"Apasa Ctrl+C acum (link-ul e selectat).";};</script>';
+  ui.showModalDialog(HtmlService.createHtmlOutput(h).setWidth(560).setHeight(300), 'Link-ul paginii tale');
 }
 
 // Din meniu: cere acordul pentru toate permisiunile din appsscript.json (dupa o versiune cu o permisiune noua, sau
@@ -204,6 +218,8 @@ function getSettings() {
   var list = [];
   try { list = JSON.parse(PropertiesService.getScriptProperties().getProperty(SYMBOLS_PROP) || '[]'); } catch (e) { list = []; }
   out.symbols = list;
+  // pentru butonul "Deschide fisierul din Google Drive" din Setari (ceruta de el pe 09.12.2026)
+  out.fileUrl = SpreadsheetApp.getActiveSpreadsheet().getUrl();
   return out;
 }
 
