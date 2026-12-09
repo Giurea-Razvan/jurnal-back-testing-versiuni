@@ -1,11 +1,11 @@
 {
-    "versiune":  "0.3.6",
-    "nota":  "Codul QR al link-ului pentru telefon, textul butonului Drive la reinstalare",
+    "versiune":  "0.3.7",
+    "nota":  "Codul QR in ghid reparat, nota pentru telefon",
     "fisiere":  {
-                    "program/app/calcul-client.py":  "89b791b90cf78399eaa6da761570f2f365a3291366552fcb1eea9d93b507eb6f",
+                    "program/app/calcul-client.py":  "2a707a9981215798bfaabda9638b8aaad820848fef2dab7434425873d872939b",
                     "program/app/calcul-mt5.ps1":  "262215529877d48eeaf60dadba4c18d712e67a5c3cf920231cc03b6a50596e10",
                     "program/app/eligibilitate.py":  "eda2ae713db7b8d540d712bcf47fd39873df76dbf44596056409b87b97b34e00",
-                    "program/app/ghid.html":  "33136a34bdbeacbd898b99e58f0664ad0237c5dd457ea9c602223b317d1df88f",
+                    "program/app/ghid.html":  "91a65a4ba78a27dce3e3093388cbad3a2b67530113d26a3ccedac86a86573d9f",
                     "program/app/ghid.py":  "294e125e5f031ec2342a4b910183161354a6af533a0c2f57609fa87f9b2f1110",
                     "program/app/ghid-poza-acces.jpg":  "e5fbd02344e00af5432afb586c3589d7e174bf1877a0ded28fcca3f83bff2634",
                     "program/app/ghid-poza-adresa-din-nou.jpg":  "9bcb9a4b7f291558acffb742b4a2856c90f303ea0ba7e2d30e1e0e9eaf130890",
@@ -49,13 +49,13 @@
                     "program/app/ghid-poza-reincarca.jpg":  "50ab7ea714bab7d478c648789f313c62326bf6609541352f742a7227faeb038c",
                     "program/app/ghid-poza-selecteaza-tot.jpg":  "fd00c6d6d7410d80a80470b4c0f78b992fd0a1b44c4c8ab6913b6f406316aa16",
                     "program/app/ghid-poza-web-app.jpg":  "2b15fec19cb2702826e19359ff6b8b196ccff30941e5eb1095516dc7c9fb0f43",
+                    "program/app/ghid-qrcode.js":  "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780",
                     "program/app/JurnalCalcul.ex5":  "226ee74e69077c7492bd7b1d3fde94f82aca78652d2d32cecddbbd88bc283ddb",
                     "program/app/pregateste-cerere.py":  "6537384f97812308eedb277bdbc3f46b63486f259d4866800250160dea158012",
-                    "program/app/qrcode.js":  "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780",
                     "program/app/rezultate-in-tabel.py":  "8dbaf5e210f042db29fcc30f27cf3edbcc6595b354045da93cfade0ed71fa01a",
                     "program/app/stampile-publice.json":  "c601081aec66efcfcecb09b84f7ac7fd35bdcef662da435db75eb3a2cb9f2ecb",
                     "pagina/index.html":  "33423a6c130fa48d3b3f1f8cfc19ce19279a8415b00adc587b2dce2fa0e41600",
                     "pagina/qrcode.js":  "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780",
-                    "cod/server.js":  "04dd7df17b9421bbb8742d7dcf3a8bb35e31dd50014861cb816986e39309a825"
+                    "cod/server.js":  "f18af0075cdfaac994bcc7ea2e9283352a60007275436dde936749db1cd2a5cc"
                 }
 }

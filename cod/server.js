@@ -194,7 +194,10 @@ function showLinkDialog_(link, title) {
     SETTINGS_NAME + '".</p>' +
     (qr ? '<div id="q" style="display:flex;gap:14px;align-items:center"><div id="qi" style="width:170px;height:170px;flex:none"></div>' +
       '<p style="margin:0"><b>Pe telefon:</b> deschide camera telefonului si indreapt-o spre acest cod. Apasa link-ul care apare: ' +
-      'se deschide pagina ta. Pune-o apoi pe ecranul telefonului (in meniul browserului: "Adauga pe ecranul de pornire").</p></div>' : '') +
+      'se deschide pagina ta. Pune-o apoi pe ecranul telefonului (in meniul browserului: "Adauga pe ecranul de pornire").</p></div>' +
+      // Proba din 09.12.2026: deschis din aplicatia Google (cont conectat), Google a dat "Fisierul nu poate fi deschis acum"; in Safari privat a mers
+      '<p style="font-size:12px;color:#5f6368">Daca pe telefon apare "Fisierul nu poate fi deschis acum": link-ul s-a deschis intr-o aplicatie ' +
+      'conectata la contul tau Google (de exemplu aplicatia Google). Copiaza link-ul si deschide-l in Safari sau Chrome, intr-o fila privata (incognito).</p>' : '') +
     '</div>' +
     '<script>document.getElementById("b").onclick=function(){var t=document.getElementById("l");t.focus();t.select();' +
     'var ok=false;try{ok=document.execCommand("copy");}catch(e){}' +
@@ -202,7 +205,7 @@ function showLinkDialog_(link, title) {
     (qr ? '<script>' + qr + '\n;try{var z=qrcode(0,"M");z.addData(document.getElementById("l").value);z.make();' +
       'document.getElementById("qi").innerHTML=z.createSvgTag({cellSize:4,margin:4,scalable:true});}' +
       'catch(e){document.getElementById("q").style.display="none";}</script>' : '');
-  ui.showModalDialog(HtmlService.createHtmlOutput(h).setWidth(560).setHeight(qr ? 500 : 300), 'Link-ul paginii tale');
+  ui.showModalDialog(HtmlService.createHtmlOutput(h).setWidth(560).setHeight(qr ? 560 : 300), 'Link-ul paginii tale');
 }
 
 // Din meniu: cere acordul pentru toate permisiunile din appsscript.json (dupa o versiune cu o permisiune noua, sau
