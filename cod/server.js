@@ -63,7 +63,10 @@ var KEY_PROP = 'PAGE_KEY';
 var CALC_PROP = 'CALC_REQUEST';   // ora (ms) la care s-a apasat "Calculeaza"; gol = nicio cerere
 var DONE_PROP = 'CALC_DONE';      // JSON {at, text}: ultimul raspuns al programului de calcul
 var SEEN_PROP = 'PC_SEEN';        // ora (ms) la care programul de calcul a intrebat ultima oara
-var SYMBOLS_PROP = 'MT_SYMBOLS';  // JSON [{name, desc}]: simbolurile din Market Watch, trimise de ghidul instalarii
+var SYMBOLS_PROP = 'MT_SYMBOLS';  // JSON [{name, desc}]: doar indicii, trimisi de ghidul de dinainte de 0.3.4
+// Din 0.3.4: lista tuturor instrumentelor brokerului (~7700 la IC Markets), intr-o foaie ascunsa (o valoare din Script
+// Properties tine cel mult 9 KB). Coloanele: nume, descriere, cale ("Forex\Majors\EURUSD").
+var SYMBOLS_SHEET = 'Lista instrumentelor din MetaTrader';
 var KEY_OK = false;               // pus pe true de handleApi_ / handlePost_ dupa ce cheia s-a potrivit
 
 function pageKey_() {
@@ -215,9 +218,17 @@ function getSettings() {
   if (!sh) throw new Error('Nu gasesc foaia ' + SETTINGS_NAME + '.');
   var out = {};
   Object.keys(SETTING_CELLS).forEach(function (k) { out[k] = sh.getRange(SETTING_CELLS[k]).getDisplayValue(); });
-  var list = [];
-  try { list = JSON.parse(PropertiesService.getScriptProperties().getProperty(SYMBOLS_PROP) || '[]'); } catch (e) { list = []; }
-  out.symbols = list;
+  // lista intreaga (randuri [nume, descriere, cale]); fara foaie, indicii trimisi de un ghid mai vechi
+  var tree = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SYMBOLS_SHEET);
+  if (tree && tree.getLastRow() > 0) {
+    out.rows = tree.getRange(1, 1, tree.getLastRow(), 3).getDisplayValues().map(function (r) {
+      return r.map(function (t) { return t.replace(/^'/, ''); });   // apostroful pus de writeSymbolTree_
+    });
+  } else {
+    var list = [];
+    try { list = JSON.parse(PropertiesService.getScriptProperties().getProperty(SYMBOLS_PROP) || '[]'); } catch (e) { list = []; }
+    out.rows = list.map(function (x) { return [x.name, x.desc, 'Indices\\' + x.name]; });
+  }
   // pentru butonul "Deschide fisierul din Google Drive" din Setari (ceruta de el pe 09.12.2026)
   out.fileUrl = SpreadsheetApp.getActiveSpreadsheet().getUrl();
   return out;
@@ -246,6 +257,31 @@ function saveSettings(v) {
   return getSettings();
 }
 
+// Scrie lista instrumentelor in foaia ascunsa (o face daca lipseste). Ca text simplu: un nume ca "1E5" ramane text, iar
+// unul care incepe cu = + - @ primeste un apostrof in fata, ca sa nu devina formula.
+function writeSymbolTree_(ss, rows) {
+  var clean = (rows || []).slice(0, 20000).map(function (r) {
+    return [0, 1, 2].map(function (i) {
+      var t = String(r && r[i] != null ? r[i] : '').replace(/[\u0000-\u001f\u007f]+/g, ' ').slice(0, i === 2 ? 200 : 100);
+      return /^[=+\-@]/.test(t) ? "'" + t : t;
+    });
+  }).filter(function (r) { return r[0]; });
+  if (!clean.length) throw new Error('lista instrumentelor e goala');
+  var sh = ss.getSheetByName(SYMBOLS_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(SYMBOLS_SHEET, ss.getSheets().length);
+    sh.hideSheet();
+  }
+  sh.clearContents();
+  if (sh.getMaxRows() < clean.length) sh.insertRowsAfter(sh.getMaxRows(), clean.length - sh.getMaxRows());
+  if (sh.getMaxColumns() < 3) sh.insertColumnsAfter(sh.getMaxColumns(), 3 - sh.getMaxColumns());
+  var rg = sh.getRange(1, 1, clean.length, 3);
+  rg.setNumberFormat('@');
+  rg.setValues(clean);
+  SpreadsheetApp.flush();
+  return clean.length;
+}
+
 // Programul de calcul de pe calculatorul clientului (POST cu JSON {k, action, ...}):
 //   status  - intoarce cererea de calcul (si noteaza ca programul e pornit)
 //   read    - {ranges: ["'Foaie'!A1:B2", ...], shown: true|false} -> valorile: shown = textele cum se vad in
@@ -253,8 +289,9 @@ function saveSettings(v) {
 //   deleteRows - {sheet, rows: [5, 9]} -> sterge randurile (de jos in sus), ex. "De sters dupa scriere" 
 //   write   - {data: [{range, values}, ...]} -> scrie valorile (null = celula ramane cum e)
 //   done    - {text, requestedAt} -> ii spune paginii ce s-a calculat; sterge cererea daca e tot aceea
-//   symbols - {list: [{name, desc}]} -> simbolurile din Market Watch-ul MetaTrader-ului ales (ghidul instalarii),
-//             pentru lista din fereastra Setari
+//   symbols - {list: [{name, desc}]} -> indicii brokerului (ghidul instalarii de dinainte de 0.3.4)
+//   symbolTree - {rows: [[nume, descriere, cale], ...]} -> toate instrumentele brokerului (ghidul din 0.3.4), in foaia
+//             ascunsa SYMBOLS_SHEET, pentru alegerea din fereastra Setari
 // Raspunsul e mereu JSON {ok, ...} sau {ok: false, error}.
 function handlePost_(e) {
   var out;
@@ -299,6 +336,8 @@ function handlePost_(e) {
       }).filter(function (x) { return x.name; });
       p.setProperty(SYMBOLS_PROP, JSON.stringify(list));
       out = { ok: true, count: list.length };
+    } else if (req.action === 'symbolTree') {
+      out = { ok: true, count: writeSymbolTree_(ss, req.rows) };
     } else {
       throw new Error('actiune necunoscuta: ' + req.action);
     }

@@ -106,6 +106,17 @@ body:not([data-win="notare"]) main { max-width: 1180px; }
 body[data-win="setari"] { --bg: #0a1424; --accent: #4f8cff; --line: #2a3f66; --card: rgba(14,26,48,.8); --muted: #a8bde6; }
 #w-setari .inputs input { width: 100%; }
 #w-setari select, #w-setari input[type="text"] { width: 100%; max-width: 460px; }
+/* alegerea instrumentului, pe sectiuni ca in MetaTrader */
+.sp { border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+.sp-q { width: 100%; }
+.sp-list { max-height: 380px; overflow-y: auto; margin-top: 8px; }
+.sp-crumb { margin: 4px 2px 8px; color: var(--muted); font-size: .85rem; }
+.sp-crumb button { font: inherit; border: 0; background: none; color: var(--accent); font-weight: 600; cursor: pointer; padding: 0 2px; }
+.sp-dir, .sp-sym { display: block; width: 100%; text-align: left; font: inherit; color: var(--fg); background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 4px 0; cursor: pointer; }
+.sp-dir { font-weight: 600; }
+.sp-dir small, .sp-sym span, .sp-sym small { color: var(--muted); font-weight: 400; }
+.sp-sym small { display: block; font-size: .78rem; }
+.sp-sym.on { border: 2px solid var(--accent); background: rgba(79, 140, 255, .22); }
 nav.wins { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 nav.wins button { font: inherit; font-weight: 500; padding: 10px 16px; border-radius: 999px; border: 1px solid var(--line);
   background: transparent; color: var(--fg); cursor: pointer; min-height: 44px; }
@@ -256,10 +267,14 @@ svg.curve { width: 100%; height: 260px; display: block; }
   <!-- Fereastra Setari: celulele din foaia "Setari si informatii utile" (getSettings / saveSettings) -->
   <div class="win" id="w-setari" hidden>
     <div class="panel">
-      <h2>Indicele din MetaTrader</h2>
-      <p class="note">Numele exact al indicelui US30 la brokerul tău (în MetaTrader, fereastra Market Watch). Programul de calcul ia prețurile de la el.</p>
-      <label class="f" id="st-list-box">Alege din MetaTrader-ul tău<select id="st-list"></select></label>
-      <label class="f" id="st-other-box" hidden>Scrie numele exact<input type="text" id="st-sym" autocomplete="off" spellcheck="false" maxlength="30"></label>
+      <h2>Instrumentul din MetaTrader</h2>
+      <p class="note">Programul de calcul ia prețurile de la instrumentul ales aici (de obicei indicele US30 al brokerului tău).</p>
+      <p class="note" id="st-list-help" hidden>Toate instrumentele brokerului tău, pe secțiuni, ca în MetaTrader: apasă o secțiune ca s-o deschizi, sau caută după nume. Cel ales e cel colorat.</p>
+      <div class="sp" id="st-list-box" hidden></div>
+      <p class="note">Ales: <b id="st-picked">—</b></p>
+      <div id="st-warn"></div>
+      <label class="f" id="st-other-box" hidden>Scrie numele exact (ca în MetaTrader, fereastra Market Watch)<input type="text" id="st-sym" autocomplete="off" spellcheck="false" maxlength="30"></label>
+      <button type="button" class="go second" id="st-other-btn">Scrie eu numele</button>
     </div>
     <div class="panel">
       <h2>Buffer-ele și pending-ul</h2>
@@ -958,25 +973,79 @@ function showWin(w) {
 }
 
 // ---------------------------------------------------------------- Fereastra Setari
-// Indicele: lista vine din Market Watch-ul MetaTrader-ului ales la instalare (trimisa de ghid); "Alt nume" = scris de mana
-var OTHER = "__alt__", settingsLoaded = false;
+// Alegerea instrumentului (aceeasi si in ghid/ghid.html). Ca in MetaTrader (cerut de el 09.12.2026): sectiunile
+// brokerului (Forex > Minors, Indices, Commodities > Energies…), clic pe o sectiune o deschide pe urmatoarea; plus cautare
+// dupa nume sau descriere. rows: [[nume, descriere, cale], ...]; cale = sectiunile + numele ("Forex\Majors\EURUSD").
+function symbolPicker(box, rows, current, onPick) {
+  var root = { kids: {}, syms: [], n: 0 }, trail = [];
+  function dirs(r) { var p = String(r[2] || "").split("\\").filter(function (x) { return x; }); if (p.length && p[p.length - 1] === r[0]) p.pop(); return p; }
+  rows.forEach(function (r) {
+    var node = root; node.n++;
+    dirs(r).forEach(function (p) { node = node.kids[p] || (node.kids[p] = { kids: {}, syms: [], n: 0 }); node.n++; });
+    node.syms.push(r);
+  });
+  var cur = rows.filter(function (r) { return r[0] === current; })[0];
+  if (cur) trail = dirs(cur);   // se deschide la sectiunea instrumentului ales
+  box.innerHTML = '<input type="search" class="sp-q" placeholder="Caută după nume sau descriere (ex. US30, Dow, EURUSD, Gold)" autocomplete="off" spellcheck="false"><div class="sp-list"></div>';
+  var q = box.querySelector(".sp-q"), out = box.querySelector(".sp-list");
+  function at() { var n = root; for (var i = 0; i < trail.length; i++) { if (!n.kids[trail[i]]) { trail = trail.slice(0, i); break; } n = n.kids[trail[i]]; } return n; }
+  function sym(r, withPath) {
+    return '<button type="button" class="sp-sym' + (r[0] === current ? " on" : "") + '" data-s="' + esc(r[0]) + '"><b>' + esc(r[0]) + "</b> <span>" + esc(r[1]) + "</span>" + (withPath ? "<small>" + esc(dirs(r).join(" › ")) + "</small>" : "") + "</button>";
+  }
+  function draw() {
+    var t = q.value.trim().toLowerCase(), html;
+    if (t) {
+      var hits = rows.filter(function (r) { return (r[0] + " " + r[1]).toLowerCase().indexOf(t) >= 0; });
+      hits = hits.filter(isIndexRow).concat(hits.filter(function (r) { return !isIndexRow(r); }));   // indicii primii
+      html = '<p class="sp-crumb">' + hits.length + (hits.length === 1 ? " găsit" : " găsite") + (hits.length > 100 ? " (arăt primele 100)" : "") + "</p>" + hits.slice(0, 100).map(function (r) { return sym(r, true); }).join("");
+    } else {
+      var node = at();
+      html = '<p class="sp-crumb"><button type="button" data-t="0">Toate</button>' + trail.map(function (p, i) { return ' › <button type="button" data-t="' + (i + 1) + '">' + esc(p) + "</button>"; }).join("") + "</p>" +
+        Object.keys(node.kids).sort().map(function (k) { return '<button type="button" class="sp-dir" data-d="' + esc(k) + '">📁 ' + esc(k) + " <small>" + node.kids[k].n + "</small></button>"; }).join("") +
+        node.syms.map(function (r) { return sym(r, false); }).join("");
+    }
+    out.innerHTML = html || '<p class="sp-crumb">Lista e goală.</p>';
+  }
+  out.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.t != null) { trail = trail.slice(0, +b.dataset.t); draw(); }
+    else if (b.dataset.d != null) { trail.push(b.dataset.d); draw(); }
+    else if (b.dataset.s != null) { current = b.dataset.s; draw(); onPick(rows.filter(function (r) { return r[0] === current; })[0]); }
+  });
+  q.addEventListener("input", draw);
+  draw();
+}
+function isIndexRow(r) { return !!r && /indic|index/i.test(String(r[2] || "")); }
+
+// Instrumentul: lista intreaga a brokerului (trimisa de ghidul instalarii, foaia ascunsa din Code.js), aleasa pe sectiuni
+// ca in MetaTrader; fara lista (sau la "Scrie eu numele"), numele scris de mana
+var settingsLoaded = false, stRows = [], stManual = false;
+function stPicked() { var t = stManual || !stRows.length ? $("st-sym").value.trim() : $("st-picked").textContent; return t === "—" ? "" : t; }
+function stWarn() {
+  var name = stPicked(), row = stRows.filter(function (r) { return r[0] === name; })[0];
+  $("st-warn").innerHTML = row && !isIndexRow(row) ? '<p class="note"><b>' + esc(name) + " nu e un indice.</b> Buffer-ele de mai jos sunt în prețul instrumentului: la US30, 3 înseamnă 3 dolari; la EURUSD (preț în jur de 1,08), 3 ar fi uriaș. Schimbă-le pentru instrumentul ales.</p>" : "";
+}
 function stShowOther() {
-  var other = $("st-list").value === OTHER || !$("st-list").options.length;
-  $("st-other-box").hidden = !other;
+  var manual = stManual || !stRows.length;
+  $("st-other-box").hidden = !manual;
+  $("st-list-box").hidden = $("st-list-help").hidden = manual;
+  $("st-other-btn").hidden = !stRows.length;
+  $("st-other-btn").textContent = stManual ? "Alege din listă" : "Scrie eu numele";
+  stWarn();
 }
 function fillSettings(v) {
-  var list = (v.symbols || []).slice();
-  if (v.simbol && !list.some(function (x) { return x.name === v.simbol; })) list.unshift({ name: v.simbol, desc: "scris acum în fișier" });
-  $("st-list-box").hidden = !list.length;
-  $("st-list").innerHTML = list.map(function (x) {
-    return '<option value="' + esc(x.name) + '">' + esc(x.name + (x.desc ? " — " + x.desc : "")) + "</option>";
-  }).join("") + (list.length ? '<option value="' + OTHER + '">Alt nume…</option>' : "");
-  if (list.length) $("st-list").value = v.simbol || list[0].name;
+  stRows = v.rows || [];
+  $("st-picked").textContent = v.simbol || "—";
   $("st-sym").value = v.simbol || "";
+  stManual = false;
+  if (stRows.length) symbolPicker($("st-list-box"), stRows, v.simbol || "", function (row) { $("st-picked").textContent = row[0]; $("st-sym").value = row[0]; stWarn(); });
   ["buffer", "bufferDaily", "cancelBars"].forEach(function (k) { $("st-" + k).value = String(v[k] || "").replace(",", "."); });
   if (v.fileUrl) { $("st-file").href = v.fileUrl; $("st-file").hidden = false; }
   stShowOther();
 }
+$("st-other-btn").addEventListener("click", function () { stManual = !stManual; stShowOther(); });
+$("st-sym").addEventListener("input", function () { $("st-picked").textContent = $("st-sym").value.trim() || "—"; stWarn(); });
 function loadSettings() {
   if (settingsLoaded) return;
   $("st-msg").className = "note"; $("st-msg").textContent = "Se încarcă setările…";
@@ -985,9 +1054,8 @@ function loadSettings() {
     .withFailureHandler(function (e) { $("st-msg").className = "err"; $("st-msg").textContent = "Setările nu s-au putut citi: " + (e && e.message || e); })
     .getSettings();
 }
-$("st-list").addEventListener("change", function () { if ($("st-list").value !== OTHER) $("st-sym").value = $("st-list").value; stShowOther(); });
 $("st-save").addEventListener("click", function () {
-  var sym = $("st-list").options.length && $("st-list").value !== OTHER ? $("st-list").value : $("st-sym").value.trim();
+  var sym = stPicked();
   var v = { simbol: sym, buffer: $("st-buffer").value, bufferDaily: $("st-bufferDaily").value, cancelBars: $("st-cancelBars").value };
   $("st-save").disabled = true;
   $("st-msg").className = "note"; $("st-msg").textContent = "Se salvează…";

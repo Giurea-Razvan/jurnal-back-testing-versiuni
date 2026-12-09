@@ -257,9 +257,18 @@ def find_dow(symbols):
 
 
 def index_list(symbols):
-    """Indicii brokerului, pentru lista din fereastra "Setări" a paginii (cel mult 300)."""
+    """Doar indicii brokerului (cel mult 300): pentru pagina cu programul de dinainte de 0.3.4, care nu stie lista
+    intreaga (vezi save_symbol)."""
     out = [{"name": s["name"], "desc": s["desc"]} for s in symbols if re.search(r"indic|index", s["path"], re.I)]
     return out[:300]
+
+
+def symbol_rows(symbols):
+    """Lista intreaga, ca randuri [nume, descriere, cale]: pentru alegerea din ghid si din fereastra "Setări"."""
+    return [[s["name"], s["desc"], s["path"]] for s in symbols]
+
+
+LAST_SYMBOLS = []   # lista din ultima cerere "indice": o trimite save_symbol paginii, fara drumul inapoi prin browser
 
 
 # ---------- pagina clientului ----------
@@ -293,18 +302,22 @@ def check_link(text):
     return {"ok": False, "text": "Pagina a refuzat: " + why}
 
 
-def save_symbol(url, key, symbol, lst):
+def save_symbol(url, key, symbol):
     if not re.match(r"^[A-Za-z0-9._#+\-]{1,30}$", symbol or ""):
         return {"ok": False, "text": "Numele nu e bun: doar litere, cifre și . _ # + -, fără spații."}
     out = page_call(url, {"k": key, "action": "write",
                           "data": [{"range": "'Setari si informatii utile'!B2", "values": [[symbol]]}]})
     if not out.get("ok"):
         return {"ok": False, "text": "Pagina a refuzat: %s" % out.get("error")}
-    if lst:
+    if LAST_SYMBOLS:
+        # lista intreaga (foaia ascunsa, din 0.3.4); o pagina mai veche nu stie "symbolTree": primeste doar indicii
         try:
-            page_call(url, {"k": key, "action": "symbols", "list": lst})
+            r = page_call(url, {"k": key, "action": "symbolTree", "rows": symbol_rows(LAST_SYMBOLS)}, timeout=180)
+            if not r.get("ok"):
+                log("Lista intreaga refuzata (%s); trimit doar indicii" % r.get("error"))
+                page_call(url, {"k": key, "action": "symbols", "list": index_list(LAST_SYMBOLS)})
         except Exception as e:
-            log("Lista indicilor nu s-a trimis: %s" % e)
+            log("Lista simbolurilor nu s-a trimis: %s" % e)
     log("Indicele scris in B2: " + symbol)
     return {"ok": True, "text": "Scris în fișier: %s. Îl poți schimba oricând din pagină, fereastra „Setări”." % symbol}
 
@@ -440,7 +453,7 @@ def state():
 # ---------- serverul ----------
 
 def api(path, body):
-    global last_ping
+    global last_ping, LAST_SYMBOLS
     last_ping = time.time()
     if path == "ping":
         return {"ok": True}
@@ -467,11 +480,12 @@ def api(path, body):
         return r
     if path == "indice":
         syms = list_symbols(body["terminal"])
+        LAST_SYMBOLS = syms
         dow = find_dow(syms)
         log("Simboluri: %d; indicele: %s" % (len(syms), dow["name"] if dow else "negasit"))
-        return {"count": len(syms), "found": dow, "indices": index_list(syms)}
+        return {"count": len(syms), "found": dow, "symbols": symbol_rows(syms)}
     if path == "scrie-indice":
-        return save_symbol(body["url"], body["key"], body.get("symbol", "").strip(), body.get("indices") or [])
+        return save_symbol(body["url"], body["key"], body.get("symbol", "").strip())
     if path == "porneste":
         return start_all(body["url"], body["key"], body["terminal"])
     if path == "stare-program":

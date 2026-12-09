@@ -81,6 +81,17 @@ input[type="text"], select { font: inherit; width: 100%; padding: 11px 13px; bor
 .lang { display: flex; gap: 10px; flex-wrap: wrap; }
 .lang button { font: inherit; border: 2px solid var(--line); background: #fff; border-radius: 12px; padding: 10px 16px; cursor: pointer; }
 .lang button[aria-pressed="true"] { border-color: var(--accent); background: #eef3ff; font-weight: 700; }
+.sp { border: 2px solid var(--line); border-radius: 14px; padding: 10px; margin: 10px 0; }
+.sp-q { font: inherit; width: 100%; padding: 10px 12px; border: 2px solid var(--line); border-radius: 10px; }
+.sp-list { max-height: 360px; overflow-y: auto; margin-top: 8px; }
+.sp-crumb { margin: 4px 2px 8px; color: var(--muted); font-size: .92rem; }
+.sp-crumb button { font: inherit; border: 0; background: none; color: var(--accent-2); font-weight: 650; cursor: pointer; padding: 0 2px; }
+.sp-dir, .sp-sym { display: block; width: 100%; text-align: left; font: inherit; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 4px 0; cursor: pointer; }
+.sp-dir { font-weight: 650; background: #f6f8fd; }
+.sp-dir small, .sp-sym span, .sp-sym small { color: var(--muted); font-weight: 400; }
+.sp-sym small { display: block; font-size: .8rem; }
+.sp-dir:hover, .sp-sym:hover { border-color: var(--accent); }
+.sp-sym.on { border: 2px solid var(--accent); background: #eef3ff; }
 #zoom { position: fixed; inset: 0; background: rgba(8, 14, 30, .88); display: none; align-items: center; justify-content: center; z-index: 9; cursor: zoom-out; padding: 20px; }
 #zoom.on { display: flex; }
 #zoom .shot { width: min(1500px, 96vw); cursor: zoom-out; margin: 0; }
@@ -129,8 +140,11 @@ var LABELS = {
     advanced: ["Advanced", "Avansat"], selectAll: ["Select all", "Selectați tot"], cont: ["Continue", "Continuați"],
     copy: ["Copiază", "Copy"], url: ["Adresa URL", "URL"], done: ["Terminat", "Done"], manage: ["Manage deployments", "Gestionați implementările"],
     paste: ["Inserați", "Lipire"], ok: ["OK"], deploymentId: ["Deployment ID", "ID implementare"],
-    mtFile: ["Fișier", "File"], mtLogin: ["Conectare la un cont de tranzacționare", "Login to Trade Account"], mtExit: ["Ieșire", "Exit"],
-    savePass: ["Salvează parola", "Save password"], yes: ["Da", "Yes"]
+    mtFile: ["Fisier", "Fișier"], mtLogin: ["Login în Contul de tranzacționare", "Login to Trade Account"], mtExit: ["Iesire", "Ieșire"],
+    savePass: ["Salvează parola", "Save password"], yes: ["Da", "Yes"],
+    mtOpenAcc: ["Deschide un Cont", "Open an Account"], mtExisting: ["Conectați cu un cont de tranzacționare existent", "Connect with an existing trade account"],
+    mtNext: ["Următorul >", "Next >"], mtFinish: ["Terminare", "Finish"], mtTrade: ["Tranzactionare", "Trade"],
+    mtLoginField: ["Autentificare", "Login"], mtPassField: ["Parola", "Password"], mtServer: ["Server"], mtDownloads: ["Descărcări", "Downloads"]
   },
   en: {
     makeCopy: ["Make a copy"], extensions: ["Extensions"], appsScript: ["Apps Script"],
@@ -139,7 +153,9 @@ var LABELS = {
     goUnsafe: ["Go to Pagina jurnalului (unsafe)"], advanced: ["Advanced"], selectAll: ["Select all"], cont: ["Continue"],
     copy: ["Copy"], url: ["URL"], done: ["Done"], manage: ["Manage deployments"], paste: ["Paste"], ok: ["OK"],
     deploymentId: ["Deployment ID"], mtFile: ["File"], mtLogin: ["Login to Trade Account"], mtExit: ["Exit"],
-    savePass: ["Save password"], yes: ["Yes"]
+    savePass: ["Save password"], yes: ["Yes"], mtOpenAcc: ["Open an Account"], mtExisting: ["Connect with an existing trade account"],
+    mtNext: ["Next >"], mtFinish: ["Finish"], mtTrade: ["Trade"], mtLoginField: ["Login"], mtPassField: ["Password"], mtServer: ["Server"],
+    mtDownloads: ["Downloads"]
   }
 };
 var LANG_NAMES = { ro: "Română", en: "English" };
@@ -151,9 +167,11 @@ function T(s) { return '<span class="lbl">' + esc(s) + "</span>"; }   // nume ca
 function fill(html) { return html.replace(/\{(\w+)\}/g, function (m, k) { return L(k); }); }
 
 // ------------------------------------------------------------------ linkurile oficiale (verificate 09.12.2026)
+// Drumul real (a doua proba de client, 09.12.2026): cont de client gratuit (formularul "live"), apoi din zona de client
+// se descarca MetaTrader 5 si se face contul demo. Demo din MetaTrader nu merge ("no demo/preliminary groups").
 var ICM = {
-  eu: { name: "IC Markets EU", mt5: "https://www.icmarkets.eu/en/forex-trading-platform-metatrader/metatrader-5", demo: "https://www.icmarkets.eu/en/open-trading-account/demo", server: "ICMarketsEU-Demo" },
-  world: { name: "IC Markets", mt5: "https://www.icmarkets.com/global/en/forex-trading-platform-metatrader/metatrader-5", demo: "https://www.icmarkets.com/global/en/open-trading-account/demo", server: "ICMarketsSC-Demo" }
+  eu: { name: "IC Markets EU", live: "https://www.icmarkets.eu/en/open-trading-account/live", server: "ICMarketsEU-Demo", company: "IC Markets (EU) Ltd", file: "icmarketseu5setup" },
+  world: { name: "IC Markets", live: "https://www.icmarkets.com/global/en/open-trading-account/live", server: "ICMarketsSC-Demo", company: "IC Markets", file: "…setup" }
 };
 var MODEL_COPY = "https://docs.google.com/spreadsheets/d/1VxgDpqaCxKUplbXvsiJWEjsUf0iSApfq1UdyR4qT2DQ/copy";
 
@@ -164,7 +182,8 @@ var MODEL_COPY = "https://docs.google.com/spreadsheets/d/1VxgDpqaCxKUplbXvsiJWEj
 var STEPS = [
   { id: "start", chap: "Început", title: "Bun venit", lead: "Pregătim jurnalul tău de back testing. Durează cam 20 de minute.",
     body: function () {
-      return '<div class="card"><p><b>În ce limbă îți apar butoanele pe ecran</b> (în Google și în MetaTrader)? Textul ghidului rămâne în română; doar numele butoanelor le scriu cum le vezi tu.</p><div class="lang" id="lang"></div></div>' +
+      return '<div class="card"><p><b>În ce limbă îți apar butoanele pe ecran</b> (în Google și în MetaTrader)? Textul ghidului rămâne în română; doar numele butoanelor le scriu cum le vezi tu.' +
+        (LIVE ? "" : " Alege limba din stânga, la „Limba butoanelor”.") + '</p><div class="lang" id="lang"></div></div>' +
         '<div class="card"><p><b>Cum lucrăm:</b></p><ul><li>Fiecare pas are un <b>număr</b>. Dacă te încurci, te uiți în stânga la ce pas ești.</li>' +
         '<li>În poze, <b style="color:var(--mark)">chenarul roșu</b> arată unde apeși, iar cifra din chenar spune ordinea.</li>' +
         '<li>Apasă pe o poză ca s-o vezi mare.</li><li>Poți închide ghidul oricând: îl redeschizi din meniul Start („Jurnal back testing - ghidul instalării”) și te duce înapoi la pasul la care ai rămas.</li></ul></div>';
@@ -218,38 +237,106 @@ var STEPS = [
     },
     ready: function () { return !!P.region; } },
 
-  { id: "icm-download", only: "icm", chap: "MetaTrader 5", title: "Descarcă MetaTrader 5", lead: "De pe site-ul oficial IC Markets. E gratuit.",
+  // Calea IC Markets, dupa pozele celei de-a doua probe de client (09.12.2026, IC Markets EU). Numele de pe site-ul
+  // IC Markets sunt in engleza la toti (T); cele din MetaTrader, in limba aleasa (L).
+  { id: "icm-form", only: "icm", chap: "MetaTrader 5", title: "Fă-ți contul gratuit la IC Markets", lead: "Întâi un cont de client, gratuit. Din el descarci MetaTrader 5 și îți faci contul demo.",
+    shots: [{ img: "ghid-poza-icm-date.jpg", marks: [[615, 611, 730, 646]], n0: 3 }],
     body: function () {
-      return '<div class="card"><ol class="do"><li>Apasă butonul de mai jos. Se deschide pagina IC Markets cu MetaTrader 5.</li>' +
-        "<li>Pe pagină, apasă butonul de descărcare pentru <b>Windows</b>. Fișierul (ex. <i>icmarketsmt5setup.exe</i>) se salvează în <b>Descărcări</b>.</li></ol>" +
-        '<button class="btn" data-open="mt5">Deschide pagina de descărcare</button>' + nopic("pagina IC Markets cu butonul de descărcare") + "</div>";
+      return '<div class="card"><div class="note">La IC Markets, contul demo se face doar din zona de client, de aceea începi cu un cont de client. Pentru contul demo <b>nu depui bani</b> și nu trimiți acte.</div>' +
+        '<ol class="do"><li>Apasă butonul de mai jos: se deschide formularul IC Markets.</li>' +
+        "<li>Alege țara (" + T("Country of Residence") + "), apoi scrie prenumele (" + T("FIRST NAME") + ") și numele de familie (" + T("LAST NAME") + ") exact ca în buletin, adresa de e-mail (" + T("EMAIL") + ") și telefonul (" + T("MOBILE") + ").</li>" +
+        "<li>Apasă " + T("Continue") + ".</li></ol>" +
+        '<button class="btn" data-open="live">Deschide formularul IC Markets</button>' + icmNote() + shots(this) +
+        '<details class="help"><summary>Am ajuns pe pagina IC Markets cu MetaTrader 5, nu pe formular</summary><p>Apasă butonul verde ' + T("Open an Account") + ".</p>" +
+        shots({ shots: [{ img: "ghid-poza-icm-cont.jpg", marks: [[454, 353, 636, 395]] }] }) + "</details></div>";
+    } },
+
+  { id: "icm-about", only: "icm", chap: "MetaTrader 5", title: "Despre tine", lead: "A doua pagină a formularului.",
+    shots: [{ img: "ghid-poza-icm-tin.jpg", marks: [[480, 597, 866, 642]] }],
+    body: function () {
+      return '<div class="card"><ol class="do"><li>Scrie data nașterii (' + T("Date of Birth") + "), adresa (" + T("ADDRESS") + "), orașul (" + T("CITY") + "), județul (" + T("STATE / PROVINCE") + "), codul poștal (" + T("POSTAL / ZIP CODE") + ") și cetățenia (" + T("Nationality") + ").</li>" +
+        "<li>La " + T("TIN") + " (numărul de identificare fiscală): <b>în România scrii CNP-ul</b>; în altă țară, numărul tău fiscal.</li>" +
+        "<li>Jos, apasă " + T("Continue") + ".</li></ol>" + icmNote() + shots(this) + "</div>";
+    } },
+
+  { id: "icm-platform", only: "icm", chap: "MetaTrader 5", title: "Platforma și felul contului", lead: "Aici alegi MetaTrader 5.",
+    shots: [{ img: "ghid-poza-icm-platforma.jpg", marks: [[496, 279, 850, 310], [496, 431, 850, 461], [496, 535, 850, 568], [665, 604, 780, 639]] }],
+    body: function () {
+      return '<div class="card"><ol class="do"><li>La platformă (' + T("Choose Trading Platform") + ") alege " + T("MetaTrader 5") + ".</li>" +
+        "<li>La felul contului (" + T("Choose Account Type") + ") alege " + T("Standard Account") + ".</li>" +
+        "<li>La monedă (" + T("Select account base currency") + ") alege " + T("USD") + ".</li>" +
+        "<li>Apasă " + T("Continue") + ". Pe pagina următoare (" + T("Review") + ") te uiți dacă datele sunt bune și apeși din nou " + T("Continue") + ".</li></ol>" + icmNote() + shots(this) + "</div>";
+    } },
+
+  { id: "icm-submit", only: "icm", chap: "MetaTrader 5", title: "Întrebarea de siguranță și trimiterea", lead: "Ultima pagină a formularului.",
+    shots: [{ img: "ghid-poza-icm-siguranta.jpg", marks: [[442, 328, 904, 361], [442, 391, 904, 419]] }, { img: "ghid-poza-icm-trimite.jpg", marks: [[443, 460, 461, 479], [668, 580, 778, 615]], n0: 3 }],
+    body: function () {
+      return '<div class="card"><ol class="do"><li>Alege o întrebare de siguranță (' + T("Security Question") + ").</li>" +
+        "<li>Scrie răspunsul (" + T("ANSWER") + ") și <b>notează-l</b>: IC Markets ți-l cere când îi suni sau le scrii.</li>" +
+        "<li>Mai jos, bifează căsuța de sub declarație (" + T("I have read and agree…") + ").</li>" +
+        "<li>Apasă " + T("SUBMIT") + ". Apare mesajul " + T("APPLICATION REQUEST SUBMITTED") + ": IC Markets îți trimite datele pe e-mail.</li></ol>" + icmNote() + shots(this) + "</div>";
+    } },
+
+  { id: "icm-mail", only: "icm", chap: "MetaTrader 5", title: "Deschide e-mailul de la IC Markets", lead: "Primești două e-mailuri în câteva minute.",
+    shots: [{ img: "ghid-poza-icm-emailuri.jpg", marks: [[257, 194, 583, 210]] }, { img: "ghid-poza-icm-secure.jpg", marks: [[456, 442, 541, 457]], n0: 2 }],
+    body: function () {
+      return '<div class="card"><ol class="do"><li>În e-mailul tău, deschide mesajul ' + T("Secure Client Area Login Details") + " de la IC Markets.</li>" +
+        "<li>Apasă linkul " + T("Secure Client Area") + ". Se deschide pagina în care îți faci parola.</li></ol>" +
+        '<div class="note">Nu găsești e-mailul? Uită-te și la Spam (sau Promoții / Oferte).</div>' + icmNote() + shots(this) + "</div>";
+    } },
+
+  { id: "icm-password", only: "icm", chap: "MetaTrader 5", title: "Fă-ți parola și intră în cont", lead: "Parola contului de client IC Markets.",
+    shots: [{ img: "ghid-poza-icm-parola.jpg", marks: [[400, 317, 688, 349], [400, 453, 688, 485], [400, 513, 688, 549]] }, { img: "ghid-poza-icm-login.jpg", marks: [[405, 300, 694, 332], [405, 347, 694, 380], [405, 432, 694, 462]], n0: 4 }],
+    body: function () {
+      return '<div class="card"><p>Parola trebuie să aibă <b>8–15 caractere</b>, litere <b>mari și mici</b>, <b>cifre</b> și <b>un semn</b> dintre: <code># [ ] ( ) @ $ &amp; * ! ? | , . / ^ + _ -</code>. Lângă căsuță se bifează verde fiecare regulă îndeplinită. <b>Noteaz-o.</b></p>' +
+        '<ol class="do"><li>Scrie parola.</li><li>Scrie-o încă o dată, dedesubt.</li><li>Apasă ' + T("SET UP PASSWORD") + ".</li>" +
+        "<li>Pe pagina " + T("Sign in to Secure Client Area") + " scrie adresa de e-mail…</li><li>…și parola făcută acum.</li><li>Apasă " + T("LOGIN") + ".</li></ol>" + icmNote() + shots(this) + "</div>";
+    } },
+
+  { id: "icm-download", only: "icm", chap: "MetaTrader 5", title: "Descarcă MetaTrader 5", lead: "Din zona de client IC Markets.",
+    shots: [{ img: "ghid-poza-icm-zona-client.jpg", marks: [[36, 403, 103, 422]] }, { img: "ghid-poza-icm-download.jpg", marks: [[294, 525, 394, 554]], n0: 2 }, { img: "ghid-poza-icm-descarcat.jpg", marks: [[753, 103, 954, 134]], n0: 3 }],
+    body: function () {
+      return '<div class="card"><ol class="do"><li>În stânga, apasă ' + T("Downloads") + ".</li><li>Apasă " + T("Download MT5") + ".</li>" +
+        "<li>Fișierul (<i>" + esc(ICM[P.region || "eu"].file) + "</i>) se descarcă: îl vezi sus în dreapta, în lista de descărcări a browserului.</li></ol>" +
+        '<div class="note">Pagina îți poate cere să-ți verifici contul (' + T("Verify your Account") + ", " + T("APPROPRIATENESS ASSESSMENT") + "). Pentru contul demo <b>nu trebuie</b>: treci peste.</div>" + icmNote() + shots(this) + "</div>";
     } },
 
   { id: "icm-install", only: "icm", chap: "MetaTrader 5", title: "Instalează MetaTrader 5", lead: "Programul de instalare al MetaTrader-ului.",
+    shots: [{ img: "ghid-poza-icm-descarcari.jpg", h: 584, marks: [[0, 176, 104, 197], [131, 126, 214, 138]] }, { img: "ghid-poza-mt-instalare.jpg", marks: [[616, 480, 671, 495]], n0: 3 }, { img: "ghid-poza-mt-terminare.jpg", marks: [[675, 477, 731, 493]], n0: 4 }],
     body: function () {
-      return fill('<div class="card"><ol class="do"><li>Deschide fișierul descărcat (sus în dreapta, în browser, sau din folderul <b>Descărcări</b>).</li>' +
-        "<li>La întrebarea Windows „Permiteți acestei aplicații să facă modificări?” apasă {yes}.</li>" +
-        "<li>Apasă <b>Next</b> / <b>Următorul</b> până la capăt, apoi <b>Finish</b> / <b>Terminare</b>. MetaTrader se deschide singur.</li>" +
-        "<li>Dacă MetaTrader îți arată o fereastră care te pune să deschizi un cont, <b>închide-o</b> (X). Contul demo se face pe site, la pasul următor: din MetaTrader nu mai merge.</li></ol>" +
-        nopic("instalarea MetaTrader 5 și fereastra de cont de închis") + "</div>");
+      return fill('<div class="card"><ol class="do"><li>Deschide fișierul descărcat: din lista browserului (sus în dreapta) sau din folderul {mtDownloads}…</li>' +
+        "<li>…cu dublu clic pe <i>" + esc(ICM[P.region || "eu"].file) + "</i>. La întrebarea Windows „Permiteți acestei aplicații să facă modificări?” apasă {yes}.</li>" +
+        "<li>Apasă {mtNext} până la capăt.</li>" +
+        "<li>La sfârșit apasă {mtFinish}. MetaTrader se deschide singur, iar pe desktop apare iconița lui.</li></ol>" + icmNote() + shots(this) + "</div>");
+    } },
+
+  { id: "icm-mtwindow", only: "icm", chap: "MetaTrader 5", title: "Fereastra „Deschide un Cont” din MetaTrader", lead: "MetaTrader îți arată singur o fereastră de cont. O pregătești și o lași deschisă.",
+    shots: [{ img: "ghid-poza-mt-companie.jpg", marks: [[298, 240, 802, 267], [687, 521, 743, 536]] }, { img: "ghid-poza-mt-cont-existent.jpg", marks: [[313, 395, 504, 409]], n0: 3 }],
+    body: function () {
+      var r = ICM[P.region || "eu"];
+      return fill('<div class="card"><ol class="do"><li>În listă, alege ' + T(r.company) + ".</li><li>Apasă {mtNext}.</li>" +
+        "<li>Alege {mtExisting}. <b>Nu</b> alege contul demo de aici: din MetaTrader nu mai merge (dă eroarea „no demo/preliminary groups”).</li>" +
+        "<li><b>Lasă fereastra deschisă</b> și întoarce-te în browser, în zona de client IC Markets: acolo faci contul demo, la pasul următor.</li></ol>" + icmNote() + shots(this) +
+        '<details class="help"><summary>Am închis fereastra</summary><p>În MetaTrader, sus în stânga: {mtFile} → {mtOpenAcc}. Fereastra se deschide din nou.</p>' +
+        shots({ shots: [{ img: "ghid-poza-mt-meniu-cont.jpg", marks: [[0, 16, 35, 32], [0, 251, 170, 268]] }] }) + "</details></div>");
     } },
 
   { id: "icm-demo", only: "icm", chap: "MetaTrader 5", title: "Fă-ți contul demo (în browser)", lead: "Contul demo e gratuit și nu are bani adevărați.",
+    shots: [{ img: "ghid-poza-icm-conturi.jpg", marks: [[36, 181, 95, 198], [576, 456, 767, 495]] }, { img: "ghid-poza-icm-demo.jpg", marks: [[300, 612, 649, 643]], n0: 3 }],
     body: function () {
-      return '<div class="card"><ol class="do"><li>Apasă butonul de mai jos. Se deschide formularul de cont demo IC Markets.</li>' +
-        "<li>Completează numele, adresa de e-mail, telefonul și țara.</li>" +
-        "<li>La platformă alege <b>MetaTrader 5</b>. Moneda contului: <b>USD</b>. Restul poate rămâne cum e.</li>" +
-        "<li>Trimite formularul. IC Markets îți arată pe ecran și îți trimite pe e-mail datele contului.</li></ol>" +
-        '<button class="btn" data-open="demo">Deschide formularul de cont demo</button>' + nopic("formularul de cont demo completat") + "</div>";
+      return '<div class="card"><ol class="do"><li>În zona de client IC Markets, în stânga, apasă ' + T("Accounts") + ".</li><li>Apasă " + T("Open New Demo Account") + ".</li>" +
+        "<li>Alege ca în poză: " + T("MetaTrader5") + ", " + T("Standard Account") + ", " + T("USD") + ", " + T("1:30") + ", " + T("100000") + ", apoi apasă " + T("PROCEED") + ".</li></ol>" + icmNote() + shots(this) + "</div>";
     } },
 
-  { id: "icm-login", only: "icm", chap: "MetaTrader 5", title: "Intră în contul demo din MetaTrader", lead: "Cu datele primite de la IC Markets.",
+  { id: "icm-login", only: "icm", chap: "MetaTrader 5", title: "Intră în contul demo din MetaTrader", lead: "Copiezi datele contului demo în fereastra lăsată deschisă în MetaTrader.",
+    shots: [{ img: "ghid-poza-icm-date-demo.jpg", marks: [[299, 426, 487, 449], [299, 455, 432, 491], [299, 498, 436, 517]] }, { img: "ghid-poza-mt-date-demo.jpg", marks: [[384, 416, 481, 430], [384, 436, 481, 450], [384, 457, 573, 471], [687, 520, 744, 536]], n0: 4 }, { img: "ghid-poza-mt-conectat.jpg", marks: [[18, 664, 89, 679], [15, 534, 347, 547]], n0: 8 }],
     body: function () {
       var srv = ICM[P.region || "eu"].server;
-      return fill('<div class="card"><p>Din e-mailul (sau ecranul) de la IC Markets ai nevoie de trei lucruri: <b>Login</b> (un număr), <b>Parola</b> și <b>Serverul</b> (ex. <i>' + srv + "</i>).</p>" +
-        "<ol class=\"do\"><li>În MetaTrader, sus în stânga: {mtFile} → {mtLogin}.</li><li>Scrie Login-ul și Parola, alege Serverul din listă și bifează {savePass}.</li>" +
-        "<li>Apasă {ok}. Jos în dreapta apare o bară verde (sau un număr): ești conectat.</li>" +
-        "<li>Închide MetaTrader: {mtFile} → {mtExit}. Așa își salvează contul și îl găsesc la pasul următor.</li></ol>" + nopic("fereastra de conectare din MetaTrader") + "</div>");
+      return fill('<div class="card"><p>În browser apare contul demo nou. Îi copiezi datele, pe rând, în fereastra lăsată deschisă în MetaTrader.</p>' +
+        "<ol class=\"do\"><li><b>Numărul</b> contului: cel de după „MT5 Demo”.</li><li><b>Parola</b> (" + T("Password") + "): o vezi cu ochiul de lângă ea.</li><li><b>Serverul</b> (" + T("SERVER") + "): <i>" + srv + "</i>.</li>" +
+        "<li>În MetaTrader: numărul, la {mtLoginField}.</li><li>Parola, la {mtPassField}.</li><li>La {mtServer} trebuie să scrie <i>" + srv + "</i> (alege-l din listă, dacă e altul).</li><li>Apasă {mtFinish}.</li>" +
+        "<li>Jos, apasă tab-ul {mtTrade}…</li><li>…și vezi suma contului (100 000 USD): ești în contul demo.</li>" +
+        "<li>Închide MetaTrader: {mtFile} → {mtExit}. Așa își salvează contul și îl găsesc la pasul următor.</li></ol>" + icmNote() + shots(this) + "</div>");
     } },
 
   { id: "own", only: "own", chap: "MetaTrader 5", title: "MetaTrader 5 de la brokerul tău", lead: "Fă tu acești pași, apoi întoarce-te aici.",
@@ -292,52 +379,72 @@ var STEPS = [
     },
     ready: function () { return !LIVE || !!(P.terminal && P.terminal.demo); } },
 
-  { id: "copy", chap: "Fișierul tău Google", title: "Fă-ți copia jurnalului", lead: "Jurnalul tău stă în Google Drive-ul tău. Îl faci dintr-un fișier model gol.",
+  // Hotarat de el 09.12.2026: la o reinstalare (alt calculator, Windows refacut) clientul isi pastreaza jurnalul: fara
+  // copie noua (tranzactiile lui sunt in cel vechi, iar Drive-ul nu se umple). Pagina si programul din fisier se pun
+  // singure la zi; ghidul are nevoie doar de link-ul paginii (B8). Pasii Google (onlyJ: "new") se sar.
+  { id: "journal", chap: "Fișierul tău Google", title: "Ai deja un jurnal?", lead: "Jurnalul tău stă în Google Drive-ul tău, cu tranzacțiile notate.",
+    body: function () {
+      return '<div class="choice" id="jr">' +
+        '<button data-j="new"><span class="ic">🆕</span><span><b>Nu, e prima instalare</b><small>Îți faci jurnalul acum, dintr-un fișier model gol (pașii Google, cu poze).</small></span></button>' +
+        '<button data-j="old"><span class="ic">📒</span><span><b>Da, am deja un jurnal (reinstalez)</b><small>Calculator nou sau Windows refăcut: păstrezi jurnalul tău, cu toate tranzacțiile. Ai nevoie doar de link-ul paginii tale.</small></span></button></div>' +
+        '<div class="note">Dacă reinstalezi, <b>nu-ți face un jurnal nou</b> și nu-l șterge pe cel vechi: tranzacțiile tale sunt în el. Jurnalul se pune singur la zi la fiecare versiune nouă.' +
+        (LIVE ? "" : " La reinstalare, ghidul sare peste pașii Google de mai jos: îți cere doar link-ul paginii tale (din celula B8 a jurnalului sau de pe telefon), la pasul „Copiază link-ul paginii tale”.") + "</div>";
+    },
+    run: function () {
+      $("jr").querySelectorAll("button").forEach(function (b) {
+        b.setAttribute("aria-pressed", P.journal === b.dataset.j);
+        b.onclick = function () { if (!LIVE) return; P.journal = b.dataset.j; save(); go(+1); };
+      });
+    },
+    ready: function () { return !LIVE || !!P.journal; } },
+
+  { id: "copy", onlyJ: "new", chap: "Fișierul tău Google", title: "Fă-ți copia jurnalului", lead: "Jurnalul tău stă în Google Drive-ul tău. Îl faci dintr-un fișier model gol.",
+    shots: [{ img: "ghid-poza-fa-o-copie.jpg", marks: [[292, 371, 344, 393]], n0: 2 }],
     body: function () {
       return fill('<div class="card"><ol class="do"><li>Apasă butonul de mai jos. Dacă Google îți cere, intră în contul tău Google.</li>' +
         "<li>Apasă butonul albastru {makeCopy}.</li><li>Se deschide copia ta, cu numele „Copie a Jurnal back testing…”. <b>Las-o deschisă</b>: lucrăm în ea la pașii următori.</li></ol>" +
-        '<button class="btn" data-open="copy">Deschide fișierul jurnalului</button>' + nopic("pagina Google „Faceți o copie”") + "</div>");
+        '<button class="btn" data-open="copy">Deschide fișierul jurnalului</button>' + shots(this) + "</div>");
     } },
 
-  { id: "appsscript", chap: "Fișierul tău Google", title: "Deschide Apps Script", lead: "Aici pornești pagina ta de notare. Pare tehnic, dar sunt doar clicuri.",
+  { id: "appsscript", onlyJ: "new", chap: "Fișierul tău Google", title: "Deschide Apps Script", lead: "Aici pornești pagina ta de notare. Pare tehnic, dar sunt doar clicuri.",
     shots: [{ img: "ghid-poza-extensii.jpg", marks: [[426, 84, 476, 103], [425, 157, 672, 182]] }],
     body: function () { return fill('<div class="card"><ol class="do"><li>În copia ta, sus în meniu, apasă {extensions}.</li><li>Apasă {appsScript}. Se deschide un tab nou.</li></ol>' + shots(this) + "</div>"); } },
 
-  { id: "deploy", chap: "Fișierul tău Google", title: "Deploy → New deployment", lead: "În tabul nou, „Apps Script”.",
+  { id: "deploy", onlyJ: "new", chap: "Fișierul tău Google", title: "Deploy → New deployment", lead: "În tabul nou, „Apps Script”.",
     shots: [{ img: "ghid-poza-deploy.jpg", marks: [[866, 68, 957, 100], [868, 111, 997, 144]] }],
     body: function () { return fill('<div class="card"><ol class="do"><li>Sus în dreapta, apasă butonul albastru {deploy}.</li><li>Apasă {newDeployment}.</li></ol>' + shots(this) + "</div>"); } },
 
-  { id: "webapp", chap: "Fișierul tău Google", title: "Alege „Web app”", lead: "Spui că e o pagină web.",
+  { id: "webapp", onlyJ: "new", chap: "Fișierul tău Google", title: "Alege „Web app”", lead: "Spui că e o pagină web.",
     shots: [{ img: "ghid-poza-web-app.jpg", marks: [[378, 193, 412, 226], [378, 229, 527, 260]] }],
     body: function () { return fill('<div class="card"><ol class="do"><li>Lângă „Select type”, apasă rotița ⚙.</li><li>Apasă {webApp}.</li></ol>' + shots(this) + "</div>"); } },
 
-  { id: "access", chap: "Fișierul tău Google", title: "Cine poate deschide pagina", lead: "Pagina ta merge cu contul tău, iar programul de calcul trebuie să poată vorbi cu ea.",
+  { id: "access", onlyJ: "new", chap: "Fișierul tău Google", title: "Cine poate deschide pagina", lead: "Pagina ta merge cu contul tău, iar programul de calcul trebuie să poată vorbi cu ea.",
     shots: [{ img: "ghid-poza-acces.jpg", marks: [[420, 346, 832, 392], [420, 419, 832, 466], [755, 568, 832, 600]] }],
     body: function () {
       return fill('<div class="card"><ol class="do"><li>La {executeAs} trebuie să scrie {me} și adresa ta de e-mail (de obicei e deja așa).</li>' +
-        "<li>La {whoAccess} alege {anyone}.</li><li>Apasă {deployBtn}.</li></ol>" + shots(this) +
-        '<div class="note">„Oricine” nu înseamnă că oricine îți vede jurnalul: pagina se deschide doar cu link-ul tău secret, pe care îl faci la pasul ' + stepNo("link") + '.</div></div>');
+        "<li>La {whoAccess} alege {anyone}.</li><li>Apasă {deployBtn}.</li></ol>" +
+        '<div class="note">„Oricine” nu înseamnă că oricine îți vede jurnalul: pagina se deschide doar cu link-ul tău secret, pe care îl faci la pasul ' + stepNo("link") + '.</div>' + shots(this) + "</div>");
     } },
 
-  { id: "authorize", chap: "Fișierul tău Google", title: "Autorizează accesul", lead: "Google te întreabă dacă dai voie paginii tale să lucreze cu jurnalul tău.",
+  { id: "authorize", onlyJ: "new", chap: "Fișierul tău Google", title: "Autorizează accesul", lead: "Google te întreabă dacă dai voie paginii tale să lucreze cu jurnalul tău.",
     shots: [{ img: "ghid-poza-autorizeaza.jpg", marks: [[269, 231, 402, 263]] }],
     body: function () { return fill('<div class="card"><ol class="do"><li>Apasă {authorize}.</li><li>Se deschide o fereastră Google: alege contul tău.</li></ol>' + shots(this) + "</div>"); } },
 
-  { id: "unverified", chap: "Fișierul tău Google", title: "„Google hasn’t verified this app”", lead: "Mesaj normal: pagina e făcută de tine (din copia ta), nu de o firmă verificată de Google.",
+  { id: "unverified", onlyJ: "new", chap: "Fișierul tău Google", title: "„Google hasn’t verified this app”", lead: "Mesaj normal: pagina e făcută de tine (din copia ta), nu de o firmă verificată de Google.",
     shots: [{ img: "ghid-poza-neverificat.jpg", marks: [[428, 437, 602, 456]] }],
     body: function () {
       return fill('<div class="card"><ol class="do"><li>Apasă linkul mic {goUnsafe}.</li></ol><p>Dacă nu vezi linkul, apasă întâi {advanced}, jos în fereastră.</p>' + shots(this) + "</div>");
     } },
 
-  { id: "allow", chap: "Fișierul tău Google", title: "Dă voie paginii", lead: "Lista cu ce poate face pagina ta.",
+  { id: "allow", onlyJ: "new", chap: "Fișierul tău Google", title: "Dă voie paginii", lead: "Lista cu ce poate face pagina ta.",
     shots: [{ img: "ghid-poza-selecteaza-tot.jpg", marks: [[383, 273, 468, 299]] }, { img: "ghid-poza-continua.jpg", marks: [[557, 540, 725, 574]], n0: 2 }],
     body: function () { return fill('<div class="card"><ol class="do"><li>Bifează {selectAll}.</li><li>Derulează în jos și apasă {cont}.</li></ol>' + shots(this) + "</div>"); } },
 
-  { id: "copyurl", chap: "Fișierul tău Google", title: "Copiază adresa paginii", lead: "Apare fereastra cu „Web app”. Copiezi adresa de sub ea.",
+  { id: "copyurl", onlyJ: "new", chap: "Fișierul tău Google", title: "Copiază adresa paginii", lead: "Apare fereastra cu „Web app”. Copiezi adresa de sub ea.",
     shots: [{ img: "ghid-poza-copiaza-adresa.jpg", marks: [[268, 431, 338, 452], [747, 568, 833, 600]] }],
     body: function () {
-      return fill('<div class="card"><ol class="do"><li>Apasă {copy} de <b>sub {url}</b> (cel de jos; nu pe cel de sub {deploymentId}).</li><li>Apasă {done}.</li></ol>' + shots(this) +
-        '<p><b>Apoi apasă aici</b>, ca să păstrez și eu adresa (dacă se pierde, ți-o dau înapoi):</p><button class="btn" id="grab">Am apăsat „Copiază”</button><p class="res" id="gr"></p>' + lostUrl() + "</div>");
+      return fill('<div class="card"><ol class="do"><li>Apasă {copy} de <b>sub {url}</b> (cel de jos; nu pe cel de sub {deploymentId}).</li><li>Apasă {done}.</li></ol>' +
+        '<p><b>Apoi apasă aici</b>, ca să păstrez și eu adresa (dacă se pierde, ți-o dau înapoi):</p><button class="btn" id="grab">Am apăsat „Copiază”</button><p class="res" id="gr"></p>' + lostUrl() + shots(this) + "</div>");
     },
     run: function () {
       if (!LIVE) return;
@@ -352,22 +459,23 @@ var STEPS = [
     },
     ready: function () { return !LIVE || !!P.execUrl; } },
 
-  { id: "reload", chap: "Fișierul tău Google", title: "Înapoi la fișier și reîncarcă", lead: "Meniul paginii apare abia după reîncărcare.",
+  { id: "reload", onlyJ: "new", chap: "Fișierul tău Google", title: "Înapoi la fișier și reîncarcă", lead: "Meniul paginii apare abia după reîncărcare.",
     shots: [{ img: "ghid-poza-reincarca.jpg", marks: [[28, 1, 212, 28], [28, 33, 53, 57]] }],
-    body: function () { return '<div class="card"><ol class="do"><li>Sus, apasă primul tab, cel cu „Copie a Jurnal back testing…”.</li><li>Apasă săgeata rotundă ↻ de lângă adresă. Pagina se încarcă din nou.</li></ol>' + shots(this) + "</div>"; } },
+    body: function () { return '<div class="card"><ol class="do"><li>Sus, printre tab-urile browserului, apasă tab-ul cu numele fișierului tău, „Copie a Jurnal back testing…” (în poză e primul, la tine poate fi în alt loc).</li><li>Apasă săgeata rotundă ↻ de lângă adresă. Pagina se încarcă din nou.</li></ol>' + shots(this) + "</div>"; } },
 
-  { id: "menu", chap: "Fișierul tău Google", title: "Fă link-ul paginii tale", lead: "Din meniul jurnalului.",
+  { id: "menu", onlyJ: "new", chap: "Fișierul tău Google", title: "Fă link-ul paginii tale", lead: "Din meniul jurnalului.",
     shots: [{ img: "ghid-poza-meniu-link.jpg", marks: [[518, 84, 627, 104], [517, 157, 772, 185]] }],
     body: function () {
-      return '<div class="card"><ol class="do"><li>Așteaptă câteva secunde: sus, la capătul meniului, apare ' + T("Jurnal back testing") + ". Apasă-l.</li><li>Apasă " + T("Fa link-ul paginii (cheie noua)") + ".</li></ol>" + shots(this) +
-        '<div class="note">Prima dată Google poate cere din nou voie („Autorizare necesară”): fă la fel ca la pașii ' + stepNo("authorize") + '–' + stepNo("allow") + ', apoi pornește din nou meniul.</div></div>';
+      return '<div class="card"><ol class="do"><li>Așteaptă câteva secunde: sus, la capătul meniului, apare ' + T("Jurnal back testing") + ". Apasă-l.</li><li>Apasă " + T("Fa link-ul paginii (cheie noua)") + ".</li></ol>" +
+        '<div class="note">Prima dată Google poate cere din nou voie („Autorizare necesară”): fă la fel ca la pașii ' + stepNo("authorize") + '–' + stepNo("allow") + ', apoi pornește din nou meniul.</div>' + shots(this) + "</div>";
     } },
 
-  { id: "paste", chap: "Fișierul tău Google", title: "Lipește adresa și apasă OK", lead: "Fereastra „Link-ul paginii” îți cere adresa pe care ai copiat-o la pasul „Copiază adresa paginii”.",
+  { id: "paste", onlyJ: "new", chap: "Fișierul tău Google", title: "Lipește adresa și apasă OK", lead: "Fereastra „Link-ul paginii” îți cere adresa pe care ai copiat-o la pasul „Copiază adresa paginii”.",
     shots: [{ img: "ghid-poza-lipeste-adresa.jpg", marks: [[353, 373, 752, 414], [703, 435, 747, 460]] }],
     body: function () {
-      return fill('<div class="card"><ol class="do"><li>Clic dreapta în căsuță, apoi {paste}.</li><li>Apasă {ok}.</li></ol>' + shots(this) +
-        '<p>Dacă în căsuță nu apare nimic, pun eu din nou adresa în memorie:</p><button class="btn sec" id="put">Pune din nou adresa în memorie</button><p class="res" id="pr"></p></div>');
+      return fill('<div class="card"><ol class="do"><li>Clic dreapta în căsuță, apoi {paste}.</li><li>Apasă {ok}.</li></ol>' +
+        '<div class="note"><b>Dacă în căsuță nu apare nimic</b> (adresa nu mai e în memorie), apasă butonul de mai jos: pun eu din nou adresa de la pasul ' + stepNo("copyurl") + ' în memorie, apoi faci din nou clic dreapta → ' + esc(labelText("paste")) + '.</div>' +
+        '<button class="btn sec" id="put">Pune din nou adresa în memorie</button><p class="res" id="pr"></p>' + shots(this) + "</div>");
     },
     run: function () {
       if (!LIVE) return;
@@ -377,12 +485,23 @@ var STEPS = [
       };
     } },
 
-  { id: "link", chap: "Fișierul tău Google", title: "Copiază link-ul paginii tale", lead: "Ultimul pas în Google.",
+  { id: "link", chap: "Fișierul tău Google", title: "Copiază link-ul paginii tale", lead: "Ghidul are nevoie de link-ul paginii tale, ca să vorbească cu jurnalul.",
     body: function () {
+      var b8 = shots({ shots: [{ img: "ghid-poza-b8.jpg", marks: [[338, 388, 630, 412], [760, 671, 917, 697]] }] });
+      if (P.journal === "old" && LIVE) {
+        // reinstalare: link-ul paginii e deja in jurnalul lui (B8) sau pe telefon
+        return '<div class="card"><ol class="do"><li>Deschide jurnalul tău din Google Drive (butonul de mai jos).</li>' +
+          "<li>În foaia " + T("Setari si informatii utile") + ", clic dreapta pe celula <b>B8</b> → Copiază. (Sau copiază link-ul paginii de pe telefon, unde îl folosești.)</li>" +
+          '<li>Apasă butonul „Am copiat link-ul – verifică-l”.</li></ol><button class="btn sec" data-open="drive">Deschide Google Drive</button> ' +
+          '<button class="btn" id="getlink">Am copiat link-ul – verifică-l</button><p class="res" id="lr"></p>' +
+          '<details class="help"><summary>Nu merge? Lipește link-ul de mână</summary><p>Link-ul începe cu https://script.google.com/ și se termină cu <b>?k=</b> și o cheie lungă.</p><input type="text" id="lk" spellcheck="false"><button class="btn sec" id="chk">Verifică</button></details>' +
+          '<details class="help"><summary>B8 e goală și nu am link-ul nicăieri</summary><p>În jurnalul tău, sus în meniu: ' + T("Jurnal back testing") + " → " + T("Fa link-ul paginii (cheie noua)") + ". La fereastra care îți cere adresa apasă " + T("OK") + " fără să scrii nimic (rămâne adresa de acum), apoi " + T("Copiaza link-ul") + " și butonul de mai sus. Link-ul vechi nu mai merge după asta: pune-l pe cel nou și pe telefon.</p></details>" +
+          '<div class="note"><b>Calculatorul vechi:</b> dacă mai e pornit, dezinstalează de pe el „Jurnal back testing” (Setări Windows → Aplicații). Altfel ar calcula și el, de două ori, aceleași rezultate.</div>' + b8 + "</div>";
+      }
       return '<div class="card"><ol class="do"><li>Apare fereastra „Link-ul paginii tale”. Apasă butonul albastru ' + T("Copiaza link-ul") + ".</li><li>Apasă butonul de mai jos.</li></ol>" +
         '<button class="btn" id="getlink">Am copiat link-ul – verifică-l</button><p class="res" id="lr"></p>' +
         '<details class="help"><summary>Nu merge? Lipește link-ul de mână</summary><p>Link-ul începe cu https://script.google.com/ și se termină cu <b>?k=</b> și o cheie lungă.</p><input type="text" id="lk" spellcheck="false"><button class="btn sec" id="chk">Verifică</button></details>' +
-        '<details class="help"><summary>Am închis fereastra / am pierdut link-ul</summary><p>Link-ul e scris și în foaia ' + T("Setari si informatii utile") + ", în celula <b>B8</b>. Clic dreapta pe B8 → Copiază, apoi apasă butonul de mai sus.</p>" + shots({ shots: [{ img: "ghid-poza-b8.jpg", marks: [[338, 388, 630, 412], [760, 671, 917, 697]] }] }) + "</details>" +
+        '<details class="help"><summary>Am închis fereastra / am pierdut link-ul</summary><p>Link-ul e scris și în foaia ' + T("Setari si informatii utile") + ", în celula <b>B8</b>. Clic dreapta pe B8 → Copiază, apoi apasă butonul de mai sus.</p>" + b8 + "</details>" +
         '<div class="note">Link-ul e doar al tău: cine îl are îți poate vedea jurnalul. Nu-l trimite nimănui.</div>';
     },
     run: function () {
@@ -407,22 +526,28 @@ var STEPS = [
         '<div class="note">Fib-ul pentru management trage-l pe graficul aceluiași broker: prețurile diferă puțin de la un broker la altul.</div>';
     },
     run: function () {
-      if (!LIVE) { $("ix").innerHTML = "<p>Ghidul caută singur indicele Dow Jones în lista brokerului și îl scrie în fișierul tău. Îl poți schimba oricând din pagină, fereastra „Setări”.</p>"; return; }
+      if (!LIVE) { $("ix").innerHTML = "<p>Ghidul caută singur indicele Dow Jones în lista brokerului și îl scrie în fișierul tău. Dacă vrei alt instrument, îl alegi din lista întreagă a brokerului, pe secțiuni, ca în MetaTrader (sau îl cauți după nume). Îl poți schimba oricând din pagină, fereastra „Setări”.</p>"; return; }
+      var picked = "";
       function write(sym) {
-        $("ixr").className = "res wait"; $("ixr").innerHTML = '<span class="spin"></span>Scriu în fișierul tău…';
-        api("scrie-indice", { url: P.url, key: P.key, symbol: sym, indices: INDICES }).then(function (r) {
+        $("ixr").className = "res wait"; $("ixr").innerHTML = '<span class="spin"></span>Scriu în fișierul tău (și lista instrumentelor, pentru „Setări”)…';
+        api("scrie-indice", { url: P.url, key: P.key, symbol: sym }).then(function (r) {
           $("ixr").className = "res " + (r.ok ? "ok" : "bad"); $("ixr").textContent = (r.ok ? "✔ " : "✘ ") + r.text;
           if (r.ok) { P.symbol = sym; save(); nav(); }
         }).catch(err("ixr"));
       }
+      function warn(row) {
+        $("ixw").innerHTML = row && !isIndexRow(row) ? '<div class="note"><b>' + esc(row[0]) + " nu e un indice.</b> Buffer-ele (3 la KC, Red Line și 3PS, 10 la Daily) sunt în prețul instrumentului: la US30 înseamnă 3 dolari, dar la EURUSD (preț în jur de 1,08) ar fi uriașe. După instalare, schimbă-le în pagina ta, fereastra „Setări”.</div>" : "";
+      }
       api("indice", { terminal: P.terminal }).then(function (r) {
-        INDICES = r.indices || [];
-        var opts = INDICES.map(function (x) { return '<option value="' + esc(x.name) + '">' + esc(x.name + (x.desc ? " — " + x.desc : "")) + "</option>"; }).join("");
-        $("ix").innerHTML = (r.found ? '<p class="res ok">✔ Am găsit: ' + esc(r.found.name) + (r.found.desc ? " (" + esc(r.found.desc) + ")" : "") + "</p>" : '<p class="res bad">Nu am găsit singur Dow Jones printre cele ' + r.count + " simboluri. Alege-l din listă:</p>") +
-          '<label>Indicele folosit la calcul<select id="sym">' + (r.found && !INDICES.some(function (x) { return x.name === r.found.name; }) ? '<option value="' + esc(r.found.name) + '">' + esc(r.found.name) + "</option>" : "") + opts + "</select></label>" +
-          '<button class="btn" id="wr">Scrie în fișierul meu</button><p class="res" id="ixr"></p>';
-        if (P.symbol || r.found) $("sym").value = P.symbol || r.found.name;
-        $("wr").onclick = function () { write($("sym").value); };
+        var rows = r.symbols || [];
+        picked = P.symbol || (r.found ? r.found.name : "");
+        $("ix").innerHTML = (r.found ? '<p class="res ok">✔ Am găsit: ' + esc(r.found.name) + (r.found.desc ? " (" + esc(r.found.desc) + ")" : "") + "</p>" : '<p class="res bad">Nu am găsit singur Dow Jones printre cele ' + r.count + " instrumente. Alege-l din listă:</p>") +
+          "<p>Toate instrumentele brokerului tău (" + r.count + "), pe secțiuni, ca în MetaTrader. Apasă o secțiune ca s-o deschizi, sau caută după nume. Cel ales e cel colorat.</p>" +
+          '<div class="sp" id="sp"></div><div id="ixw"></div>' +
+          '<p>Ales: <b id="ixp">' + esc(picked || "—") + '</b></p><button class="btn" id="wr">Scrie în fișierul meu</button><p class="res" id="ixr"></p>';
+        symbolPicker($("sp"), rows, picked, function (row) { picked = row[0]; $("ixp").textContent = picked; warn(row); });
+        warn(rows.filter(function (x) { return x[0] === picked; })[0]);
+        $("wr").onclick = function () { if (picked) write(picked); };
         if (r.found && !P.symbol) write(r.found.name);
         else if (P.symbol) { $("ixr").className = "res ok"; $("ixr").textContent = "✔ Scris în fișier: " + P.symbol + "."; }
       }).catch(err("ix"));
@@ -459,21 +584,23 @@ var STEPS = [
     shots: [{ img: "ghid-poza-iconita.jpg", marks: [[346, 306, 390, 347]] }, { img: "ghid-poza-pagina.jpg", marks: [[329, 206, 481, 241]], n0: 2 }],
     body: function () {
       return '<div class="card"><ol class="do"><li>Pagina ta se deschide cu iconița „Jurnal back testing” de pe desktop (și de pe telefon, cu același link).</li>' +
-        "<li>După ce notezi, apeși „Calculează rezultatele”. Calculatorul trebuie să fie pornit: programul lucrează singur, fără fereastră, și se pune singur la zi.</li></ol>" + shots(this) +
-        (LIVE ? '<button class="btn green" id="openp">Deschide pagina jurnalului</button>' : "") + "</div>";
+        "<li>După ce notezi, apeși „Calculează rezultatele”. Calculatorul trebuie să fie pornit: programul lucrează singur, fără fereastră, și se pune singur la zi.</li></ol>" +
+        (LIVE ? '<button class="btn green" id="openp">Deschide pagina jurnalului</button>' : "") + shots(this) + "</div>";
     },
     run: function () { if (LIVE && P.url) $("openp").onclick = function () { api("deschide", { url: P.url + "?k=" + P.key }); }; } }
 ];
 
 // ------------------------------------------------------------------ pozele cu chenare si sageti
-function nopic(what) { return '<div class="nopic">📷 Aici va fi poza: ' + esc(what) + ".</div>"; }
+// sub pasii IC Markets: pozele sunt de la IC Markets EU (a doua proba de client); in afara UE pot arata altfel
+function icmNote() { return P.region === "world" ? '<div class="note">Pozele sunt de la IC Markets EU. La tine paginile pot arăta puțin altfel, dar pașii sunt aceiași.</div>' : ""; }
+// pozele stau la sfarsitul pasului, dupa text si butoane (a doua proba: ce era sub poza se scapa usor din vedere)
 function shots(step) {
   return (step.shots || []).map(function (s) {
-    var n0 = s.n0 || 1, many = s.marks.length > 1 || (step.shots || []).length > 1;
+    var n0 = s.n0 || 1, many = s.marks.length > 1 || (step.shots || []).length > 1, H = s.h || 700;
     var g = s.marks.map(function (m, i) {
       var x1 = m[0], y1 = m[1], x2 = m[2], y2 = m[3], cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
       // sageata vine din stanga chenarului (sau din dreapta, daca in stanga nu e loc), putin de jos, oblic
-      var left = x1 > 170, sy = Math.min(680, cy + 55), sx = left ? x1 - 135 : x2 + 135;
+      var left = x1 > 170, sy = Math.min(H - 20, cy + 55), sx = left ? x1 - 135 : x2 + 135;
       var ex = left ? x1 - 5 : x2 + 5, ey = cy;
       var a = Math.atan2(ey - sy, ex - sx), h = 14;
       var head = (ex) + "," + (ey) + " " + (ex - h * Math.cos(a - .45)) + "," + (ey - h * Math.sin(a - .45)) + " " + (ex - h * Math.cos(a + .45)) + "," + (ey - h * Math.sin(a + .45));
@@ -482,7 +609,7 @@ function shots(step) {
         '<line x1="' + sx + '" y1="' + sy + '" x2="' + (ex - 10 * Math.cos(a)) + '" y2="' + (ey - 10 * Math.sin(a)) + '" stroke="#ff2d55" stroke-width="5" stroke-linecap="round"/>' +
         '<polygon points="' + head + '" fill="#ff2d55"/>' + num;
     }).join("");
-    return '<div class="shot" data-zoom="1"><img src="' + s.img + '" alt="" loading="lazy"><svg viewBox="0 0 1100 700" preserveAspectRatio="none">' + g + '</svg><span class="hint">Apasă ca s-o vezi mare</span></div>';
+    return '<div class="shot" data-zoom="1"><img src="' + s.img + '" alt="" loading="lazy"><svg viewBox="0 0 1100 ' + H + '" preserveAspectRatio="none">' + g + '</svg><span class="hint">Apasă ca s-o vezi mare</span></div>';
   }).join("");
 }
 document.addEventListener("click", function (e) {
@@ -491,7 +618,7 @@ document.addEventListener("click", function (e) {
   if (e.target.closest && e.target.closest("#zoom")) { $("zoom").classList.remove("on"); return; }
   var o = e.target.closest && e.target.closest("[data-open]");
   if (o) {
-    var url = { copy: MODEL_COPY, mt5: ICM[P.region || "eu"].mt5, demo: ICM[P.region || "eu"].demo }[o.dataset.open];
+    var url = { copy: MODEL_COPY, live: ICM[P.region || "eu"].live, drive: "https://drive.google.com/" }[o.dataset.open];
     if (LIVE) api("deschide", { url: url }); else window.open(url, "_blank", "noopener");
   }
 });
@@ -499,13 +626,59 @@ function lostUrl() {
   return '<details class="help"><summary>Am închis fereastra fără să copiez adresa</summary><p>În Apps Script: săgeata de lângă {deploy} → {manage}, apoi {copy} de sub {url}.</p>'.replace(/\{(\w+)\}/g, function (m, k) { return L(k); }) +
     shots({ shots: [{ img: "ghid-poza-gestioneaza.jpg", marks: [[866, 68, 957, 100], [868, 148, 997, 178]] }, { img: "ghid-poza-adresa-din-nou.jpg", marks: [[421, 506, 489, 527]], n0: 3 }] }) + "</details>";
 }
+// ------------------------------------------------------------------ alegerea instrumentului (aceeasi si in pagina/index.html)
+// Ca in MetaTrader (cerut de el 09.12.2026): sectiunile brokerului (Forex > Minors, Indices, Commodities > Energies…),
+// clic pe o sectiune o deschide pe urmatoarea; plus cautare dupa nume sau descriere.
+// rows: [[nume, descriere, cale], ...]; cale = sectiunile + numele ("Forex\Majors\EURUSD"); onPick(rand) la alegere.
+function symbolPicker(box, rows, current, onPick) {
+  var root = { kids: {}, syms: [], n: 0 }, trail = [];
+  function dirs(r) { var p = String(r[2] || "").split("\\").filter(function (x) { return x; }); if (p.length && p[p.length - 1] === r[0]) p.pop(); return p; }
+  rows.forEach(function (r) {
+    var node = root; node.n++;
+    dirs(r).forEach(function (p) { node = node.kids[p] || (node.kids[p] = { kids: {}, syms: [], n: 0 }); node.n++; });
+    node.syms.push(r);
+  });
+  var cur = rows.filter(function (r) { return r[0] === current; })[0];
+  if (cur) trail = dirs(cur);   // se deschide la sectiunea instrumentului ales
+  box.innerHTML = '<input type="search" class="sp-q" placeholder="Caută după nume sau descriere (ex. US30, Dow, EURUSD, Gold)" autocomplete="off" spellcheck="false"><div class="sp-list"></div>';
+  var q = box.querySelector(".sp-q"), out = box.querySelector(".sp-list");
+  function at() { var n = root; for (var i = 0; i < trail.length; i++) { if (!n.kids[trail[i]]) { trail = trail.slice(0, i); break; } n = n.kids[trail[i]]; } return n; }
+  function sym(r, withPath) {
+    return '<button type="button" class="sp-sym' + (r[0] === current ? " on" : "") + '" data-s="' + esc(r[0]) + '"><b>' + esc(r[0]) + "</b> <span>" + esc(r[1]) + "</span>" + (withPath ? "<small>" + esc(dirs(r).join(" › ")) + "</small>" : "") + "</button>";
+  }
+  function draw() {
+    var t = q.value.trim().toLowerCase(), html;
+    if (t) {
+      var hits = rows.filter(function (r) { return (r[0] + " " + r[1]).toLowerCase().indexOf(t) >= 0; });
+      hits = hits.filter(isIndexRow).concat(hits.filter(function (r) { return !isIndexRow(r); }));   // indicii primii
+      html = '<p class="sp-crumb">' + hits.length + (hits.length === 1 ? " găsit" : " găsite") + (hits.length > 100 ? " (arăt primele 100)" : "") + "</p>" + hits.slice(0, 100).map(function (r) { return sym(r, true); }).join("");
+    } else {
+      var node = at();
+      html = '<p class="sp-crumb"><button type="button" data-t="0">Toate</button>' + trail.map(function (p, i) { return ' › <button type="button" data-t="' + (i + 1) + '">' + esc(p) + "</button>"; }).join("") + "</p>" +
+        Object.keys(node.kids).sort().map(function (k) { return '<button type="button" class="sp-dir" data-d="' + esc(k) + '">📁 ' + esc(k) + " <small>" + node.kids[k].n + "</small></button>"; }).join("") +
+        node.syms.map(function (r) { return sym(r, false); }).join("");
+    }
+    out.innerHTML = html || '<p class="sp-crumb">Lista e goală.</p>';
+  }
+  out.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.t != null) { trail = trail.slice(0, +b.dataset.t); draw(); }
+    else if (b.dataset.d != null) { trail.push(b.dataset.d); draw(); }
+    else if (b.dataset.s != null) { current = b.dataset.s; draw(); onPick(rows.filter(function (r) { return r[0] === current; })[0]); }
+  });
+  q.addEventListener("input", draw);
+  draw();
+}
+function isIndexRow(r) { return !!r && /indic|index/i.test(String(r[2] || "")); }
+
 function labelText(k) { var x = (LABELS[P.lang] || LABELS.ro)[k] || [k]; return x[0]; }
 function err(id) { return function (e) { var el = $(id); if (el) { el.className = "res bad"; el.textContent = "✘ " + (e && e.message ? e.message : e); } }; }
 
 // ------------------------------------------------------------------ starea si navigarea
 var P = { lang: (navigator.language || "ro").slice(0, 2) === "ro" ? "ro" : "en", step: "start" };
-var STATE = {}, TERMS = [], INDICES = [];
-function visible() { return STEPS.filter(function (s) { return !s.only || s.only === P.branch; }); }
+var STATE = {}, TERMS = [];
+function visible() { return STEPS.filter(function (s) { return (!s.only || s.only === P.branch) && (!s.onlyJ || s.onlyJ === (P.journal || "new")); }); }
 function stepNo(id) { var v = document.body.classList.contains("read") ? STEPS : visible(); for (var i = 0; i < v.length; i++) if (v[i].id === id) return i + 1; return "?"; }
 function save() { if (LIVE) api("progres", { data: P }).catch(function () {}); }
 function cur() { var v = visible(); for (var i = 0; i < v.length; i++) if (v[i].id === P.step) return i; return 0; }
@@ -550,7 +723,8 @@ function showAll() {
   var chap = "", html = '<h1>Ghidul instalării – Jurnal back testing</h1><p class="lead">Toți pașii, cu poze. Instalarea îi face împreună cu tine; aici îi poți citi înainte sau când ceri ajutor.</p>';
   STEPS.forEach(function (s, k) {
     if (s.chap !== chap) { html += '<h2 style="margin-top:40px">' + esc(s.chap) + "</h2>"; chap = s.chap; }
-    html += '<section class="step"><h1><span class="big">' + (k + 1) + "</span>" + esc(s.title) + (s.only ? ' <small style="font-size:.9rem;color:var(--muted)">(' + { icm: "doar dacă nu ai MetaTrader: IC Markets", own: "doar dacă îți alegi singur brokerul" }[s.only] + ")</small>" : "") + '</h1><p class="lead">' + esc(s.lead || "") + "</p>" + s.body.call(s) + "</section>";
+    html += '<section class="step"><h1><span class="big">' + (k + 1) + "</span>" + esc(s.title) + (s.only ? ' <small style="font-size:.9rem;color:var(--muted)">(' + { icm: "doar dacă nu ai MetaTrader: IC Markets", own: "doar dacă îți alegi singur brokerul" }[s.only] + ")</small>" : "") +
+      (s.onlyJ ? ' <small style="font-size:.9rem;color:var(--muted)">(doar la prima instalare)</small>' : "") + '</h1><p class="lead">' + esc(s.lead || "") + "</p>" + s.body.call(s) + "</section>";
   });
   $("main").innerHTML = html;
   $("side").innerHTML = "<h4>Limba butoanelor</h4>" + '<div class="lang" id="lang2"></div>';
