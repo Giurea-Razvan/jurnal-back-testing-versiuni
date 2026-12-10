@@ -1,11 +1,11 @@
 {
-    "versiune":  "0.3.8",
-    "nota":  "Pasii cu poze pentru telefon; butoanele ghidului deschid browserul in fata",
+    "versiune":  "0.3.9",
+    "nota":  "Pozele mari din ghid intra intregi pe ecran, chenarele raman pe butoane",
     "fisiere":  {
-                    "program/app/calcul-client.py":  "b9514a96d86f745048f5749974b46e39fa9e1cbcf883fd9a0cfcb6e52f2dc3ac",
+                    "program/app/calcul-client.py":  "20c19c41fa717eba839148c6cf532adc8fd4adbdd8a34804a0b968ba86f1d8bd",
                     "program/app/calcul-mt5.ps1":  "262215529877d48eeaf60dadba4c18d712e67a5c3cf920231cc03b6a50596e10",
                     "program/app/eligibilitate.py":  "eda2ae713db7b8d540d712bcf47fd39873df76dbf44596056409b87b97b34e00",
-                    "program/app/ghid.html":  "69d3b2101f987980dabe44529f4d12d6dfc63a5df55e37df303e6e0d0411affc",
+                    "program/app/ghid.html":  "ec2b18f872b8f991afde7da3fcda642a0ac968e0bce51a05dc24d06f3b53f072",
                     "program/app/ghid.py":  "3371a435ff0bf54d0b3d4e7c7b6d5eba348bfff9669926edfaaa86797a3555ac",
                     "program/app/ghid-poza-acces.jpg":  "e5fbd02344e00af5432afb586c3589d7e174bf1877a0ded28fcca3f83bff2634",
                     "program/app/ghid-poza-adresa-din-nou.jpg":  "9bcb9a4b7f291558acffb742b4a2856c90f303ea0ba7e2d30e1e0e9eaf130890",
