@@ -16,7 +16,12 @@
 #   {"url": "https://script.google.com/macros/s/.../exec", "cheie": "...",
 #    "terminal": "<folderul cu terminal64.exe>", "date_terminal": "<folderul cu config\accounts.dat; gol = terminal>",
 #    "folder": "<unde stau copia MetaTrader pentru calcul, fisierele de lucru si jurnalul programului;
-#               gol = %LOCALAPPDATA%\JurnalBackTesting>"}
+#               gol = %LOCALAPPDATA%\JurnalBackTesting>",
+#    "jurnale": [{"instrument": "US30", "url": "...", "cheie": "..."}, ...]}
+#   "jurnale" (din 10.12.2026): cate un jurnal pe instrument, toate intrebate pe rand; fara lista, jurnalul din url/cheie.
+# Codul de abonament (din 10.12.2026): sta in jurnal (il da "status"); inainte de fiecare calcul se intreaba tabelul de
+# coduri al lui (CODES_URL). Fara un cod bun nu se calculeaza. Daca tabelul nu raspunde (internet, Google), ultimul
+# raspuns bun mai tine GRACE_DAYS zile.
 import contextlib
 import datetime
 import io
@@ -30,7 +35,7 @@ import time
 import traceback
 import urllib.request
 
-VERSION = "0.3.9"
+VERSION = "0.3.10"
 # Piesele programului stau langa el (la client: folderul app; pornit cu python\pythonw.exe, fara fereastra).
 # Fara .exe propriu: pe 08.12.2026 .exe-ul facut cu PyInstaller a fost luat drept virus de 7 antivirusuri din 69
 # (si de Windows Defender, "Wacatac.B!ml", o ghicire); Python-ul oficial e semnat si cunoscut.
@@ -51,6 +56,9 @@ def set_home(folder):
 
 set_home("")
 POLL_SECONDS = 60
+# pagina web a tabelului "Coduri de abonament - Jurnal Back Testing" (Drive-ul lui; coduri\Coduri.js)
+CODES_URL = "https://script.google.com/macros/s/AKfycbyIZfTMS6NLT78Ep1Ec2NxJ_rZV6yN9_t06Zm92durrMFa0qhwhIh0wtqw4CWgqbOo/exec"
+GRACE_DAYS = 3
 
 SIG = "Semnalele notate de tine (din pagina de notare sau de mana)"
 SET = "Setari si informatii utile"
@@ -90,10 +98,54 @@ def load_settings():
         raise SystemExit("Lipsesc setarile: " + SETTINGS_FILE)
     with open(SETTINGS_FILE, encoding="utf-8") as f:
         s = json.load(f)
-    for k in ("url", "cheie", "terminal"):
-        if not s.get(k):
-            raise SystemExit("Lipseste \"%s\" din %s" % (k, SETTINGS_FILE))
+    if not s.get("jurnale") and s.get("url") and s.get("cheie"):
+        s["jurnale"] = [{"instrument": "US30", "url": s["url"], "cheie": s["cheie"]}]
+    if not s.get("jurnale"):
+        raise SystemExit("Lipseste jurnalul (\"jurnale\" sau \"url\" si \"cheie\") din " + SETTINGS_FILE)
+    for j in s["jurnale"]:
+        if not j.get("url") or not j.get("cheie"):
+            raise SystemExit("Un jurnal din %s nu are \"url\" si \"cheie\"" % SETTINGS_FILE)
+    if not s.get("terminal"):
+        raise SystemExit("Lipseste \"terminal\" din %s" % SETTINGS_FILE)
     return s
+
+
+def check_code(code):
+    """(bun, textul pentru pagina, cate instrumente) dupa tabelul de coduri; fara raspuns, ultimul raspuns bun
+    pentru acelasi cod, daca nu e mai vechi de GRACE_DAYS zile."""
+    code = (code or "").strip().upper()
+    if not code:
+        return False, "Calculul nu s-a făcut: lipsește codul de abonament. Scrie-l în pagină, fereastra „Setări”.", 0
+    memo = os.path.join(HOME, "abonament.json")
+    try:
+        raw = http_get(CODES_URL + "?cod=" + urllib.request.quote(code), 60).decode("utf-8")
+        r = json.loads(raw)
+        if not r.get("ok"):
+            raise RuntimeError(r.get("error") or "raspuns gresit")
+    except Exception as e:
+        log("Tabelul de coduri nu raspunde: " + str(e)[:200])
+        try:
+            with open(memo, encoding="utf-8") as f:
+                m = json.load(f)
+            if m.get("cod") == code and time.time() - m.get("verificat", 0) < GRACE_DAYS * 86400:
+                return True, "", int(m.get("instrumente", 1))
+        except (OSError, ValueError):
+            pass
+        return False, "Calculul nu s-a făcut: nu pot verifica codul de abonament (internetul?). Încearcă din nou mai târziu.", 0
+    if not r.get("valid"):
+        try:
+            os.remove(memo)
+        except OSError:
+            pass
+        why = {"Codul nu exista.": "codul de abonament nu există", "Codul e oprit.": "codul de abonament e oprit"}.get(r.get("why"))
+        if not why and r.get("until"):
+            why = "codul de abonament a expirat la " + r["until"]
+        return False, "Calculul nu s-a făcut: " + (why or "codul de abonament nu e bun") + ". Scrie un cod bun în pagină, fereastra „Setări”.", 0
+    os.makedirs(HOME, exist_ok=True)
+    with open(memo, "w", encoding="utf-8") as f:
+        json.dump({"cod": code, "verificat": time.time(), "valabil": r.get("until", ""),
+                   "instrumente": r.get("instruments", 1)}, f)
+    return True, "", int(r.get("instruments") or 1)
 
 
 class Page:
@@ -433,7 +485,7 @@ def main():
     # folderul de lucru al procesului nu trebuie sa fie folderul app: Windows nu-l lasa redenumit la actualizare
     os.makedirs(HOME, exist_ok=True)
     os.chdir(HOME)
-    page = Page(s["url"], s["cheie"])
+    pages = [Page(j["url"], j["cheie"]) for j in s["jurnale"]]
     once = "--o-data" in sys.argv
     log("Programul de calcul %s a pornit" % VERSION + (" (un singur calcul)" if once else ""))
     remove_old_app()
@@ -444,21 +496,27 @@ def main():
             next_check = time.time() + every
             remove_old_app()
             try_update()
-        try:
-            st = page.call("status")
-            requested = st.get("requested") or 0
-            if requested or once:
-                log("Cerere de calcul (%s)" % st.get("file"))
-                try:
-                    text = calculate(page, s)
-                except Exception as e:
-                    log("EROARE: " + str(e))
-                    log(traceback.format_exc().strip().replace("\n", " | "))
-                    text = "Calculul nu a mers: " + str(e)
-                page.call("done", text=text, requestedAt=str(requested) if requested else "")
-                log("Gata: " + text)
-        except Exception as e:
-            log("Nu pot vorbi cu pagina: " + str(e))
+        for n, page in enumerate(pages):
+            try:
+                st = page.call("status")
+                requested = st.get("requested") or 0
+                if requested or once:
+                    log("Cerere de calcul (%s)" % st.get("file"))
+                    ok, text, allowed = check_code(st.get("code", ""))
+                    if ok and n >= allowed:
+                        ok, text = False, ("Calculul nu s-a făcut: codul de abonament merge pentru %d instrument(e); "
+                                           "acesta e al %d-lea jurnal de pe calculator." % (allowed, n + 1))
+                    if ok:
+                        try:
+                            text = calculate(page, s)
+                        except Exception as e:
+                            log("EROARE: " + str(e))
+                            log(traceback.format_exc().strip().replace("\n", " | "))
+                            text = "Calculul nu a mers: " + str(e)
+                    page.call("done", text=text, requestedAt=str(requested) if requested else "")
+                    log("Gata: " + text)
+            except Exception as e:
+                log("Nu pot vorbi cu pagina: " + str(e))
         if once:
             return
         time.sleep(POLL_SECONDS)

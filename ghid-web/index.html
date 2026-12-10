@@ -70,6 +70,7 @@ h1 .big { flex: none; width: 46px; height: 46px; border-radius: 14px; background
 .choice { display: grid; gap: 12px; margin-top: 8px; }
 .choice button { text-align: left; font: inherit; background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 16px 18px; cursor: pointer; display: flex; gap: 14px; align-items: center; }
 .choice button:hover, .choice button[aria-pressed="true"] { border-color: var(--accent); background: #f3f7ff; }
+.choice button.locked, .choice button.locked:hover { opacity: .55; cursor: not-allowed; border-color: var(--line); background: #f6f7f9; }
 .choice b { display: block; font-size: 1.05rem; }
 .choice small { color: var(--muted); font-size: .9rem; }
 .choice .ic { font-size: 1.7rem; flex: none; width: 46px; text-align: center; }
@@ -182,6 +183,23 @@ var ICM = {
   world: { name: "IC Markets", live: "https://www.icmarkets.com/global/en/open-trading-account/live", server: "ICMarketsSC-Demo", company: "IC Markets", file: "…setup" }
 };
 var MODEL_COPY = "https://docs.google.com/spreadsheets/d/1VxgDpqaCxKUplbXvsiJWEjsUf0iSApfq1UdyR4qT2DQ/copy";
+// numele fisierului model (ales de el 10.12.2026); copia primeste de la Google "Copie a " in fata, pe care programul
+// din fisier il scoate singur la "Fa link-ul paginii"
+var JOURNAL_NAME = "Jurnal Back Testing US30";
+// instrumentele din pasul "Alege instrumentul" (alese de el 10.12.2026); model = link-ul fisierului model, gol = blocat
+var INSTRUMENTS = [
+  { id: "US30", name: "US30", desc: "Dow Jones (SUA)", model: MODEL_COPY },
+  { id: "NAS100", name: "NAS100", desc: "Nasdaq 100 (SUA)", model: "" },
+  { id: "US500", name: "US500", desc: "S&P 500 (SUA)", model: "" },
+  { id: "GER40", name: "GER40", desc: "DAX (Germania)", model: "" },
+  { id: "XAUUSD", name: "XAUUSD", desc: "Aur", model: "" }
+];
+// drumul la link-ul paginii dintr-un jurnal facut deja: Drive -> fisierul -> meniul -> fereastra cu link-ul
+var SHOTS_LINK_OLD = [
+  { img: "ghid-poza-drive-jurnal.jpg", h: 698, marks: [[214, 233, 1045, 267]] },
+  { img: "ghid-poza-meniu-copiaza-link.jpg", h: 698, marks: [[519, 85, 624, 102], [518, 183, 768, 205]], n0: 2 },
+  { img: "ghid-poza-fereastra-link.jpg", h: 698, marks: [[344, 304, 464, 336]], n0: 4 }
+];
 
 // ------------------------------------------------------------------ pasii
 // chap: capitolul din stanga; only: pasul apare doar pe calea aleasa la MetaTrader (have / icm / own)
@@ -388,6 +406,23 @@ var STEPS = [
     },
     ready: function () { return !LIVE || !!(P.terminal && P.terminal.demo); } },
 
+  // Cerut de el 10.12.2026: se vad si instrumentele care vor veni, blocate ("In curand"); merge doar US30. Un instrument
+  // se deblocheaza cand are fisierul lui model (INSTRUMENTS.model) si codul clientului ii da voie (coloana Instrumente).
+  { id: "instrument", chap: "Fișierul tău Google", title: "Alege instrumentul", lead: "Fiecare instrument are jurnalul lui, cu setările lui. Acum începi cu unul.",
+    body: function () {
+      return '<div class="choice" id="in">' + INSTRUMENTS.map(function (x) {
+        return '<button data-i="' + x.id + '"' + (x.model ? "" : ' disabled class="locked"') + '><span class="ic">' + (x.model ? "📈" : "🔒") + "</span><span><b>" + esc(x.name) + "</b><small>" +
+          esc(x.desc) + (x.model ? "" : " · În curând") + "</small></span></button>";
+      }).join("") + '</div><div class="note">Instrumentele cu lacăt vin mai târziu. Când apar, le adaugi din acest ghid (îl redeschizi din meniul Start), fiecare cu jurnalul lui.</div>';
+    },
+    run: function () {
+      $("in").querySelectorAll("button:not([disabled])").forEach(function (b) {
+        b.setAttribute("aria-pressed", P.instrument === b.dataset.i);
+        b.onclick = function () { if (!LIVE) return; P.instrument = b.dataset.i; save(); go(+1); };
+      });
+    },
+    ready: function () { return !LIVE || P.instrument === "US30"; } },
+
   // Hotarat de el 09.12.2026: la o reinstalare (alt calculator, Windows refacut) clientul isi pastreaza jurnalul: fara
   // copie noua (tranzactiile lui sunt in cel vechi, iar Drive-ul nu se umple). Pagina si programul din fisier se pun
   // singure la zi; ghidul are nevoie doar de link-ul paginii (B8). Pasii Google (onlyJ: "new") se sar.
@@ -411,7 +446,7 @@ var STEPS = [
     shots: [{ img: "ghid-poza-fa-o-copie.jpg", marks: [[292, 371, 344, 393]], n0: 2 }],
     body: function () {
       return fill('<div class="card"><ol class="do"><li>Apasă butonul de mai jos. Dacă Google îți cere, intră în contul tău Google.</li>' +
-        "<li>Apasă butonul albastru {makeCopy}.</li><li>Se deschide copia ta, cu numele „Copie a Jurnal back testing…”. <b>Las-o deschisă</b>: lucrăm în ea la pașii următori.</li></ol>" +
+        "<li>Apasă butonul albastru {makeCopy}.</li><li>Se deschide copia ta, cu numele „Copie a " + JOURNAL_NAME + "” (mai târziu rămâne doar „" + JOURNAL_NAME + "”). <b>Las-o deschisă</b>: lucrăm în ea la pașii următori.</li></ol>" +
         '<button class="btn" data-open="copy">Deschide fișierul jurnalului</button>' + shots(this) + "</div>");
     } },
 
@@ -470,7 +505,7 @@ var STEPS = [
 
   { id: "reload", onlyJ: "new", chap: "Fișierul tău Google", title: "Înapoi la fișier și reîncarcă", lead: "Meniul paginii apare abia după reîncărcare.",
     shots: [{ img: "ghid-poza-reincarca.jpg", marks: [[28, 1, 212, 28], [28, 33, 53, 57]] }],
-    body: function () { return '<div class="card"><ol class="do"><li>Sus, printre tab-urile browserului, apasă tab-ul cu numele fișierului tău, „Copie a Jurnal back testing…” (în poză e primul, la tine poate fi în alt loc).</li><li>Apasă săgeata rotundă ↻ de lângă adresă. Pagina se încarcă din nou.</li></ol>' + shots(this) + "</div>"; } },
+    body: function () { return '<div class="card"><ol class="do"><li>Sus, printre tab-urile browserului, apasă tab-ul cu numele fișierului tău, „Copie a ' + JOURNAL_NAME + '” (în poză e primul, la tine poate fi în alt loc).</li><li>Apasă săgeata rotundă ↻ de lângă adresă. Pagina se încarcă din nou.</li></ol>' + shots(this) + "</div>"; } },
 
   { id: "menu", onlyJ: "new", chap: "Fișierul tău Google", title: "Fă link-ul paginii tale", lead: "Din meniul jurnalului.",
     shots: [{ img: "ghid-poza-meniu-link.jpg", marks: [[518, 84, 627, 104], [517, 157, 772, 185]] }],
@@ -499,14 +534,17 @@ var STEPS = [
       var b8 = shots({ shots: [{ img: "ghid-poza-b8.jpg", marks: [[338, 388, 630, 412], [760, 671, 917, 697]] }] });
       if (P.journal === "old" && LIVE) {
         // reinstalare: link-ul paginii e deja in jurnalul lui (B8) sau pe telefon
-        return '<div class="card"><ol class="do"><li>Apasă „Deschide Google Drive” (mai jos): se deschide Drive-ul tău. Acolo deschide jurnalul tău, fișierul „Copie a Jurnal back testing…” în care ai notat tranzacțiile.</li>' +
-          "<li>Sus, în meniul " + T("Jurnal back testing") + ", apasă " + T("Copiaza link-ul paginii") + ", apoi butonul albastru " + T("Copiaza link-ul") + ".</li>" +
-          '<li>Apasă butonul „Am copiat link-ul – verifică-l”.</li></ol><button class="btn sec" data-open="drive">Deschide Google Drive</button> ' +
+        // Cerut de el 10.12.2026: aceeasi explicatie cu poze ca la prima instalare; fara ajutoarele pentru jurnalele
+        // fara meniu (toate il au acum); fisierul cautat dupa numele lui, cum l-a lasat sau l-a redenumit clientul
+        return '<div class="card"><ol class="do"><li>Apasă „Deschide Google Drive” (mai jos): se deschide Drive-ul tău. Acolo deschide jurnalul tău, în care ai notat tranzacțiile: ' +
+          "fișierul „" + JOURNAL_NAME + "” sau numele pe care i l-ai dat tu, dacă l-ai redenumit.</li>" +
+          "<li>Sus, apasă meniul " + T("Jurnal back testing") + "…</li><li>…apoi " + T("Copiaza link-ul paginii") + ".</li>" +
+          "<li>În fereastra care apare, apasă butonul albastru " + T("Copiaza link-ul") + ".</li>" +
+          '<li>Întoarce-te în ghid și apasă butonul „Am copiat link-ul – verifică-l”.</li></ol><button class="btn sec" data-open="drive">Deschide Google Drive</button> ' +
           '<button class="btn" id="getlink">Am copiat link-ul – verifică-l</button><p class="res" id="lr"></p>' +
           '<details class="help"><summary>Nu merge? Lipește link-ul de mână</summary><p>Link-ul începe cu https://script.google.com/ și se termină cu <b>?k=</b> și o cheie lungă.</p><input type="text" id="lk" spellcheck="false"><button class="btn sec" id="chk">Verifică</button></details>' +
-          '<details class="help"><summary>Nu am rândul „Copiaza link-ul paginii” în meniu</summary><p>Jurnalele mai vechi nu-l au. Ia link-ul din foaia ' + T("Setari si informatii utile") + ", celula <b>B8</b>: clic dreapta → Copiază (poza de mai jos). Sau copiază-l de pe telefon, unde îl folosești.</p></details>" +
-          '<details class="help"><summary>Meniul îmi spune că pagina nu are încă un link / B8 e goală</summary><p>În jurnalul tău, sus în meniu: ' + T("Jurnal back testing") + " → " + T("Fa link-ul paginii (cheie noua)") + ". La fereastra care îți cere adresa apasă " + T("OK") + " fără să scrii nimic (rămâne adresa de acum), apoi " + T("Copiaza link-ul") + " și butonul de mai sus. Link-ul vechi nu mai merge după asta: pune-l pe cel nou și pe telefon.</p></details>" +
-          '<div class="note"><b>Calculatorul vechi:</b> dacă mai e pornit, dezinstalează de pe el „Jurnal back testing” (Setări Windows → Aplicații). Altfel ar calcula și el, de două ori, aceleași rezultate.</div>' + b8 + "</div>";
+          '<div class="note"><b>Calculatorul vechi:</b> dacă mai e pornit, dezinstalează de pe el „Jurnal back testing” (Setări Windows → Aplicații). Altfel ar calcula și el, de două ori, aceleași rezultate.</div>' +
+          shots({ shots: SHOTS_LINK_OLD }) + "</div>";
       }
       return '<div class="card"><ol class="do"><li>Apare fereastra „Link-ul paginii tale”. Apasă butonul albastru ' + T("Copiaza link-ul") + ".</li><li>Apasă butonul de mai jos.</li></ol>" +
         '<button class="btn" id="getlink">Am copiat link-ul – verifică-l</button><p class="res" id="lr"></p>' +
@@ -564,6 +602,27 @@ var STEPS = [
     },
     ready: function () { return !LIVE || !!P.symbol; } },
 
+  // Din 10.12.2026: codul de abonament (din tabelul de coduri al lui); fara un cod bun programul nu calculeaza
+  { id: "code", chap: "Pornire", title: "Codul tău de abonament", lead: "Codul primit de la cel care ți-a dat programul.",
+    body: function () {
+      return '<div class="card"><ol class="do"><li>Scrie codul în căsuță (ex. JBT-AB2C-DE3F-GH4J). Literele mari sau mici nu contează.</li><li>Apasă „Verifică codul”.</li></ol>' +
+        '<input type="text" id="cd" spellcheck="false" autocomplete="off" maxlength="24" placeholder="JBT-XXXX-XXXX-XXXX" style="text-transform:uppercase">' +
+        '<button class="btn" id="cdb">Verifică codul</button><p class="res" id="cdr"></p>' +
+        '<div class="note">Fără un cod bun, programul nu calculează rezultatele; notarea în pagină merge oricum. Când primești un cod nou, îl schimbi în pagina ta, fereastra „Setări”.</div></div>';
+    },
+    run: function () {
+      if (!LIVE) return;
+      if (P.code) { $("cd").value = P.code; $("cdr").className = "res ok"; $("cdr").textContent = "✔ Codul e scris în jurnalul tău."; }
+      $("cdb").onclick = function () {
+        $("cdr").className = "res wait"; $("cdr").innerHTML = '<span class="spin"></span>Verific codul…';
+        api("cod", { url: P.url, key: P.key, code: $("cd").value }).then(function (r) {
+          $("cdr").className = "res " + (r.ok ? "ok" : "bad"); $("cdr").textContent = (r.ok ? "✔ " : "✘ ") + r.text;
+          if (r.ok) { P.code = r.code; save(); nav(); }
+        }).catch(err("cdr"));
+      };
+    },
+    ready: function () { return !LIVE || !!P.code; } },
+
   { id: "startprog", chap: "Pornire", title: "Pornesc programul de calcul", lead: "Ultimul pas pe calculator.",
     body: function () {
       return '<div class="card"><p>Când apeși butonul: îți salvez alegerile, pun programul să pornească singur cu Windows, pun pe desktop iconița „Jurnal back testing” (îți deschide pagina) și pornesc programul.</p>' +
@@ -591,17 +650,19 @@ var STEPS = [
     ready: function () { return !LIVE || !!P.started; } },
 
   { id: "end", chap: "Pornire", title: "Gata! Jurnalul tău e pregătit", lead: "De acum notezi tranzacțiile în pagina ta și apeși „Calculează rezultatele”.",
-    shots: [{ img: "ghid-poza-iconita.jpg", marks: [[346, 306, 390, 347]] }, { img: "ghid-poza-pagina.jpg", marks: [[329, 206, 481, 241]], n0: 2 }],
+    // Cerut de el 10.12.2026: fiecare text deasupra pozei lui (altfel nu se vede la ce se refera)
     body: function () {
-      return '<div class="card"><ol class="do"><li>Pe calculator, pagina ta se deschide cu iconița „Jurnal back testing” de pe desktop.</li>' +
-        "<li>După ce notezi, apeși „Calculează rezultatele”. Calculatorul trebuie să fie pornit: programul lucrează singur, fără fereastră, și se pune singur la zi.</li></ol>" +
+      return '<div class="card"><ol class="do"><li>Pe calculator, pagina ta se deschide cu iconița „Jurnal back testing” de pe desktop.</li></ol>' +
+        shots({ shots: [{ img: "ghid-poza-iconita.jpg", marks: [[346, 306, 390, 347]] }] }) +
+        '<ol class="do" style="counter-reset: d 1"><li>După ce notezi, apeși „Calculează rezultatele”. Calculatorul trebuie să fie pornit: programul lucrează singur, fără fereastră, și se pune singur la zi.</li></ol>' +
+        shots({ shots: [{ img: "ghid-poza-pagina.jpg", marks: [[329, 206, 481, 241]], n0: 2 }] }) +
         (LIVE ? '<button class="btn green" id="openp">Deschide pagina jurnalului</button>' : "") + "</div>" +
         '<div class="card"><p><b>Pe telefon:</b> deschide camera telefonului și îndreapt-o spre codul de mai jos. Apasă link-ul care apare: se deschide pagina ta. ' +
         "Pune-o apoi pe ecranul telefonului (în meniul browserului: „Adaugă pe ecranul de pornire”), ca s-o găsești ușor.</p>" +
         (LIVE ? '<div id="qr" class="qr"></div>' : '<p class="res">În ghidul de pe calculator, aici apare codul paginii tale.</p>') +
         phoneHelp() +
-        "<p>Mai târziu îl găsești oricând în jurnalul tău din Google Drive: meniul " + T("Jurnal back testing") + " → " + T("Copiaza link-ul paginii") + ". " +
-        "Păstrează link-ul doar pentru tine: cine îl are îți poate vedea jurnalul.</p></div>" + '<div class="card">' + shots(this) + "</div>";
+        "<p>Mai târziu îl găsești oricând în jurnalul tău din Google Drive (pozele de mai jos): meniul " + T("Jurnal back testing") + " → " + T("Copiaza link-ul paginii") + " → " + T("Copiaza link-ul") + ". " +
+        "Păstrează link-ul doar pentru tine: cine îl are îți poate vedea jurnalul.</p>" + shots({ shots: SHOTS_LINK_OLD }) + "</div>";
     },
     run: function () {
       if (!LIVE || !P.url) return;
@@ -627,7 +688,10 @@ function shots(step) {
       var ex = left ? x1 - 5 * z : x2 + 5 * z, ey = cy;
       var a = Math.atan2(ey - sy, ex - sx), h = 14 * z;
       var head = (ex) + "," + (ey) + " " + (ex - h * Math.cos(a - .45)) + "," + (ey - h * Math.sin(a - .45)) + " " + (ex - h * Math.cos(a + .45)) + "," + (ey - h * Math.sin(a + .45));
-      var num = many ? '<circle cx="' + (x1 - 2) + '" cy="' + (y1 - 2) + '" r="' + 13 * z + '" fill="#ff2d55" stroke="#fff" stroke-width="' + 2.5 * z + '"/><text x="' + (x1 - 2) + '" y="' + (y1 + 3 + 2.5 * (z - 1)) + '" font-size="' + 15 * z + '" font-weight="800" fill="#fff" text-anchor="middle" font-family="Segoe UI">' + (n0 + i) + "</text>" : "";
+      // pe pozele de telefon cifra sta in afara chenarului, sus in stanga (cerut de el 10.12.2026: acoperea butonul)
+      var r = 13 * z, nx = x1 - 2, ny = y1 - 2;
+      if (s.ph) { nx = Math.max(r + 2, x1 - r - 6); ny = Math.max(r + 2, y1 - r - 6); }
+      var num = many ? '<circle cx="' + nx + '" cy="' + ny + '" r="' + r + '" fill="#ff2d55" stroke="#fff" stroke-width="' + 2.5 * z + '"/><text x="' + nx + '" y="' + (ny + 5 + 2.5 * (z - 1)) + '" font-size="' + 15 * z + '" font-weight="800" fill="#fff" text-anchor="middle" font-family="Segoe UI">' + (n0 + i) + "</text>" : "";
       return '<rect class="mk" x="' + (x1 - 3) + '" y="' + (y1 - 3) + '" width="' + (x2 - x1 + 6) + '" height="' + (y2 - y1 + 6) + '" rx="' + 7 * z + '" fill="rgba(255,45,85,.08)" stroke="#ff2d55" stroke-width="' + 4 * z + '"/>' +
         '<line x1="' + sx + '" y1="' + sy + '" x2="' + (ex - 10 * z * Math.cos(a)) + '" y2="' + (ey - 10 * z * Math.sin(a)) + '" stroke="#ff2d55" stroke-width="' + 5 * z + '" stroke-linecap="round"/>' +
         '<polygon points="' + head + '" fill="#ff2d55"/>' + num;

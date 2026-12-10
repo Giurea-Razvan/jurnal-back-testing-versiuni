@@ -286,6 +286,11 @@ svg.curve { width: 100%; height: 260px; display: block; }
       <p class="note">Buy: intrarea = high + buffer + spread, SL = low − buffer. Sell: intrarea = low − buffer, SL = high + buffer + spread. Buffer-ul Daily e pentru semnalele Daily (Bull Bear) și pentru barul Daily al managementurilor Daily. Pending-ul se anulează după atâtea bare din time frame-ul semnalului fără activare, sau mai devreme, dacă prețul atinge SL-ul.</p>
     </div>
     <div class="panel">
+      <h2>Codul de abonament</h2>
+      <label class="f">Codul tău (JBT-XXXX-XXXX-XXXX)<input type="text" id="st-code" autocomplete="off" spellcheck="false" maxlength="20" placeholder="JBT-XXXX-XXXX-XXXX"></label>
+      <p class="note">Fără un cod bun, programul nu calculează rezultatele (notarea merge oricum). Când primești un cod nou, scrie-l aici și apasă „Salvează setările”.</p>
+    </div>
+    <div class="panel">
       <button type="button" class="go" id="st-save">Salvează setările</button>
       <p class="note" id="st-msg" role="status" aria-live="polite"></p>
       <p class="note">Setările noi se folosesc la calculele următoare. Rezultatele deja calculate rămân cum au fost calculate.</p>
@@ -1042,6 +1047,7 @@ function fillSettings(v) {
   if (stRows.length) symbolPicker($("st-list-box"), stRows, v.simbol || "", function (row) { $("st-picked").textContent = row[0]; $("st-sym").value = row[0]; stWarn(); });
   ["buffer", "bufferDaily", "cancelBars"].forEach(function (k) { $("st-" + k).value = String(v[k] || "").replace(",", "."); });
   if (v.fileUrl) { $("st-file").href = v.fileUrl; $("st-file").hidden = false; }
+  $("st-code").value = v.code || "";
   stShowOther();
 }
 $("st-other-btn").addEventListener("click", function () { stManual = !stManual; stShowOther(); });
@@ -1056,7 +1062,7 @@ function loadSettings() {
 }
 $("st-save").addEventListener("click", function () {
   var sym = stPicked();
-  var v = { simbol: sym, buffer: $("st-buffer").value, bufferDaily: $("st-bufferDaily").value, cancelBars: $("st-cancelBars").value };
+  var v = { simbol: sym, buffer: $("st-buffer").value, bufferDaily: $("st-bufferDaily").value, cancelBars: $("st-cancelBars").value, code: $("st-code").value };
   $("st-save").disabled = true;
   $("st-msg").className = "note"; $("st-msg").textContent = "Se salvează…";
   gsRun()

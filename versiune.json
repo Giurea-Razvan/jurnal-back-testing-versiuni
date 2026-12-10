@@ -1,12 +1,12 @@
 {
-    "versiune":  "0.3.9",
-    "nota":  "Pozele mari din ghid intra intregi pe ecran, chenarele raman pe butoane",
+    "versiune":  "0.3.10",
+    "nota":  "Numele nou, codul de abonament, alegerea instrumentului, pasii de reinstalare cu poze",
     "fisiere":  {
-                    "program/app/calcul-client.py":  "20c19c41fa717eba839148c6cf532adc8fd4adbdd8a34804a0b968ba86f1d8bd",
+                    "program/app/calcul-client.py":  "c8b16446574427c4f61dfca6c4b9a8c705cb1c753be5f87cf11455383bced408",
                     "program/app/calcul-mt5.ps1":  "262215529877d48eeaf60dadba4c18d712e67a5c3cf920231cc03b6a50596e10",
                     "program/app/eligibilitate.py":  "eda2ae713db7b8d540d712bcf47fd39873df76dbf44596056409b87b97b34e00",
-                    "program/app/ghid.html":  "ec2b18f872b8f991afde7da3fcda642a0ac968e0bce51a05dc24d06f3b53f072",
-                    "program/app/ghid.py":  "3371a435ff0bf54d0b3d4e7c7b6d5eba348bfff9669926edfaaa86797a3555ac",
+                    "program/app/ghid.html":  "9712660cf329fd9b8648f6bbc70e0bb5625ec10c588ba815d8fdb26c97514fa1",
+                    "program/app/ghid.py":  "8e5de4a77bb4c80cb6907e7898c41ff4f352c145cd2f4e02a9a1c094e6570167",
                     "program/app/ghid-poza-acces.jpg":  "e5fbd02344e00af5432afb586c3589d7e174bf1877a0ded28fcca3f83bff2634",
                     "program/app/ghid-poza-adresa-din-nou.jpg":  "9bcb9a4b7f291558acffb742b4a2856c90f303ea0ba7e2d30e1e0e9eaf130890",
                     "program/app/ghid-poza-autorizeaza.jpg":  "96ae05ca3f6dd517e9bedbba233cc527068eea01b38eb39b9f510bddad472aee",
@@ -14,8 +14,10 @@
                     "program/app/ghid-poza-continua.jpg":  "e10dabad59b4d33a02c1d44770397181132b907df74a48c6f6d05fd9317e358a",
                     "program/app/ghid-poza-copiaza-adresa.jpg":  "b7de679aa2758a6578f2ab37a09f60e078e111c865eda1ac9dbe0808f0eac5f7",
                     "program/app/ghid-poza-deploy.jpg":  "8d6e96a92f526d37ca290585a3f8e242004ab72709bb76cd43c6d2a0f02db240",
+                    "program/app/ghid-poza-drive-jurnal.jpg":  "d822e3e5e00f9576c444326644ce5c0b5f2162714c5e2078ba85a7030d40292a",
                     "program/app/ghid-poza-extensii.jpg":  "455b8ac327395b1ecc7253a03e8f1b2b73dcf05a9d6291b5340c1ed59db1d759",
                     "program/app/ghid-poza-fa-o-copie.jpg":  "674566f4ac988a740150d10c0bdf94e3b3d6755a1d7ed4e456cb2e3c7ebafa33",
+                    "program/app/ghid-poza-fereastra-link.jpg":  "98a58c77753a8c94fd41004ed72e34fdaad3db64628f35e31c729fc0f82a87cf",
                     "program/app/ghid-poza-gestioneaza.jpg":  "fe5991a890eafd360e3897971b5d754ddbe4744f96b3f4bca53d1b7da656372d",
                     "program/app/ghid-poza-icm-cont.jpg":  "45b930cb16408111d716f5075b7f5a0ac33081e678b7e4a1829d9863c66b3e9a",
                     "program/app/ghid-poza-icm-conturi.jpg":  "a052b678405d13d396b99a1d21bebd4944351eab941557c8db2e439d4695a4ca",
@@ -36,6 +38,7 @@
                     "program/app/ghid-poza-icm-zona-client.jpg":  "e7cc008ae54cfb8f5d89f8e1ac35c70db857c1423ec6055e53cc5ad2cfdd7d2b",
                     "program/app/ghid-poza-iconita.jpg":  "95f7df770f1596229f72b2d616fd062b8f4e5e8a7dab9dad962b8bd49840481f",
                     "program/app/ghid-poza-lipeste-adresa.jpg":  "59c113f1a7815c33ebd5ee2c38ccae9c0e70cbe2f9dd8904db0bf12d1a11decd",
+                    "program/app/ghid-poza-meniu-copiaza-link.jpg":  "6d865af4f743dc00e699b2ced393da166cea0c3bee8c4c4c6e5cf31cdaefc568",
                     "program/app/ghid-poza-meniu-link.jpg":  "dfb255e1091948cdb3628480526715b15b610e7fce82a29b9d75b6900ca58173",
                     "program/app/ghid-poza-mt-companie.jpg":  "c9c078bcb38a4b9a94f7cf9ad8736c295f7b2c2a4bdee64196ac8151d7c39623",
                     "program/app/ghid-poza-mt-conectat.jpg":  "909823a1324627fa290f0fa15d729f00c0d3dc74f6b3b79a0edf435d484c3b7f",
@@ -63,8 +66,8 @@
                     "program/app/pregateste-cerere.py":  "6537384f97812308eedb277bdbc3f46b63486f259d4866800250160dea158012",
                     "program/app/rezultate-in-tabel.py":  "8dbaf5e210f042db29fcc30f27cf3edbcc6595b354045da93cfade0ed71fa01a",
                     "program/app/stampile-publice.json":  "c601081aec66efcfcecb09b84f7ac7fd35bdcef662da435db75eb3a2cb9f2ecb",
-                    "pagina/index.html":  "33423a6c130fa48d3b3f1f8cfc19ce19279a8415b00adc587b2dce2fa0e41600",
+                    "pagina/index.html":  "69277a052e9b15af0dc20577d7eea1eee5f7c561ba62e8c4ab5f46b7f404f3ed",
                     "pagina/qrcode.js":  "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780",
-                    "cod/server.js":  "4493a11902e31f7eae9a1561f14a1cdd91992d053e41fd28f727fc84b13581e2"
+                    "cod/server.js":  "cb27927e47378d443bec013abdcdee38cbdae4c8854baf3c3cdd36bc16bd49c5"
                 }
 }

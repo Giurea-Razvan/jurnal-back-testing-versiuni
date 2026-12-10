@@ -68,6 +68,15 @@ var SYMBOLS_PROP = 'MT_SYMBOLS';  // JSON [{name, desc}]: doar indicii, trimisi 
 // Properties tine cel mult 9 KB). Coloanele: nume, descriere, cale ("Forex\Majors\EURUSD").
 var SYMBOLS_SHEET = 'Lista instrumentelor din MetaTrader';
 var KEY_OK = false;               // pus pe true de handleApi_ / handlePost_ dupa ce cheia s-a potrivit
+// Codul de abonament al clientului (din 10.12.2026): il scrie ghidul instalarii (setCode) sau clientul in fereastra
+// "Setari"; programul de calcul il ia la "status" si il verifica la tabelul de coduri inainte de fiecare calcul
+var CODE_PROP = 'SUB_CODE';
+var CODE_RE = /^JBT-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/;
+function cleanCode_(x) {
+  var c = String(x || '').toUpperCase().replace(/\s+/g, '');
+  if (c && !CODE_RE.test(c)) throw new Error('Codul de abonament nu are forma buna: JBT-XXXX-XXXX-XXXX.');
+  return c;
+}
 
 function pageKey_() {
   return PropertiesService.getScriptProperties().getProperty(KEY_PROP) || '';
@@ -159,7 +168,9 @@ function setupPageKey() {
   var sh = ss.getSheetByName(SETTINGS_NAME);
   if (sh) sh.getRange('B8').setValue(link);
   // "Fa o copie" din Google pune un Enter la sfarsitul numelui copiei (proba de client, 09.12.2026): il scot
-  var clean = ss.getName().replace(/[\u0000-\u001f\u007f]+/g, ' ').trim();
+  // Din 10.12.2026 (cerut de el): si "Copie a " / "Copy of " pus de Google la inceput, ca jurnalul sa se numeasca
+  // ca fisierul model ("Jurnal Back Testing US30")
+  var clean = ss.getName().replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().replace(/^(Copie a|Copy of)\s+/i, '').trim();
   try { if (clean && clean !== ss.getName()) ss.rename(clean); } catch (e) { /* numele ramane; programul il curata oricum */ }
   showLinkDialog_(link, 'Link-ul paginii tale e gata.');
 }
@@ -266,6 +277,7 @@ function getSettings() {
   }
   // pentru butonul "Deschide fisierul din Google Drive" din Setari (ceruta de el pe 09.12.2026)
   out.fileUrl = SpreadsheetApp.getActiveSpreadsheet().getUrl();
+  out.code = PropertiesService.getScriptProperties().getProperty(CODE_PROP) || '';
   return out;
 }
 
@@ -285,9 +297,12 @@ function saveSettings(v) {
   var vals = { simbol: sym, buffer: num(v.buffer, 'Buffer KC, Red Line si 3PS', 0, false),
               bufferDaily: num(v.bufferDaily, 'Buffer Daily', 0, false),
               cancelBars: num(v.cancelBars, 'Barele dupa care se anuleaza pending-ul', 1, true) };
+  // codul de abonament: doar cand pagina il trimite (o pagina mai veche nu are campul)
+  var code = v.hasOwnProperty('code') ? cleanCode_(v.code) : null;
   var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SETTINGS_NAME);
   if (!sh) throw new Error('Nu gasesc foaia ' + SETTINGS_NAME + '.');
   Object.keys(SETTING_CELLS).forEach(function (k) { sh.getRange(SETTING_CELLS[k]).setValue(vals[k]); });
+  if (code !== null) PropertiesService.getScriptProperties().setProperty(CODE_PROP, code);
   SpreadsheetApp.flush();
   return getSettings();
 }
@@ -327,6 +342,7 @@ function writeSymbolTree_(ss, rows) {
 //   symbols - {list: [{name, desc}]} -> indicii brokerului (ghidul instalarii de dinainte de 0.3.4)
 //   symbolTree - {rows: [[nume, descriere, cale], ...]} -> toate instrumentele brokerului (ghidul din 0.3.4), in foaia
 //             ascunsa SYMBOLS_SHEET, pentru alegerea din fereastra Setari
+//   setCode - {code} -> codul de abonament al clientului (ghidul instalarii, din 10.12.2026); "status" il intoarce
 // Raspunsul e mereu JSON {ok, ...} sau {ok: false, error}.
 function handlePost_(e) {
   var out;
@@ -340,7 +356,11 @@ function handlePost_(e) {
     if (req.action === 'status') {
       out = { ok: true, requested: +(p.getProperty(CALC_PROP) || 0), file: ss.getName(),
               tz: ss.getSpreadsheetTimeZone(), server: SERVER_VERSION,
-              source: typeof SERVER_SOURCE === 'undefined' ? '' : SERVER_SOURCE };
+              source: typeof SERVER_SOURCE === 'undefined' ? '' : SERVER_SOURCE,
+              code: p.getProperty(CODE_PROP) || '' };
+    } else if (req.action === 'setCode') {
+      p.setProperty(CODE_PROP, cleanCode_(req.code));
+      out = { ok: true };
     } else if (req.action === 'read') {
       out = { ok: true, values: (req.ranges || []).map(function (r) {
         var rg = ss.getRange(r);

@@ -322,6 +322,35 @@ def save_symbol(url, key, symbol):
     return {"ok": True, "text": "Scris în fișier: %s. Îl poți schimba oricând din pagină, fereastra „Setări”." % symbol}
 
 
+# ---------- codul de abonament (din 10.12.2026) ----------
+# pagina web a tabelului de coduri al lui (aceeasi ca CODES_URL din calcul-client.py)
+CODES_URL = "https://script.google.com/macros/s/AKfycbyIZfTMS6NLT78Ep1Ec2NxJ_rZV6yN9_t06Zm92durrMFa0qhwhIh0wtqw4CWgqbOo/exec"
+
+
+def save_code(url, key, code):
+    """Verifica codul la tabelul de coduri si, daca e bun, il scrie in jurnal (setCode)."""
+    code = re.sub(r"\s+", "", code or "").upper()
+    if not re.match(r"^JBT-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$", code):
+        return {"ok": False, "text": "Codul nu are forma bună: JBT- urmat de trei grupe de câte 4 litere și cifre (ex. JBT-AB2C-DE3F-GH4J)."}
+    try:
+        req = urllib.request.Request(CODES_URL + "?cod=" + urllib.request.quote(code), headers={"Cache-Control": "no-cache"})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            out = json.loads(r.read().decode("utf-8"))
+    except Exception as e:
+        log("Tabelul de coduri nu raspunde: %s" % e)
+        return {"ok": False, "text": "Nu pot verifica acum codul (internetul?). Încearcă din nou peste un minut."}
+    if not out.get("ok") or not out.get("valid"):
+        why = {"Codul nu exista.": "codul nu există", "Codul e oprit.": "codul e oprit"}.get(out.get("why"))
+        if not why and out.get("until"):
+            why = "codul a expirat la " + out["until"]
+        return {"ok": False, "text": "Codul nu e bun: %s. Verifică-l sau cere unul nou de la cel care ți-a dat programul." % (why or "nu se poate verifica")}
+    r = page_call(url, {"k": key, "action": "setCode", "code": code})
+    if not r.get("ok"):
+        return {"ok": False, "text": "Pagina a refuzat codul: %s" % r.get("error")}
+    log("Codul de abonament scris in jurnal (bun pana la %s)" % out.get("until"))
+    return {"ok": True, "code": code, "text": "Codul e bun până la %s. L-am scris în jurnalul tău." % out.get("until", "?")}
+
+
 # ---------- pasul final: setarile, pornirea cu Windows, iconita, proba ----------
 
 def read_settings():
@@ -342,6 +371,10 @@ def stop_program():
 def save_settings(url, key, t):
     s = read_settings()
     s["url"], s["cheie"], s["terminal"] = url, key, t["terminal"]
+    # lista jurnalelor, cate unul pe instrument (din 10.12.2026; acum doar US30): jurnalul de acum ia locul celui vechi
+    # al aceluiasi instrument
+    js = [j for j in s.get("jurnale") or [] if j.get("instrument") != "US30"]
+    s["jurnale"] = [{"instrument": "US30", "url": url, "cheie": key}] + js
     s["date_terminal"] = "" if t["data"].lower() == t["terminal"].lower() else t["data"]
     s.setdefault("folder", "")
     os.makedirs(SETTINGS_DIR, exist_ok=True)
@@ -516,6 +549,8 @@ def api(path, body):
         return {"count": len(syms), "found": dow, "symbols": symbol_rows(syms)}
     if path == "scrie-indice":
         return save_symbol(body["url"], body["key"], body.get("symbol", "").strip())
+    if path == "cod":
+        return save_code(body["url"], body["key"], str(body.get("code", "")))
     if path == "porneste":
         return start_all(body["url"], body["key"], body["terminal"])
     if path == "stare-program":
