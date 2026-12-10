@@ -52,6 +52,10 @@ h1 .big { flex: none; width: 46px; height: 46px; border-radius: 14px; background
 .nopic { margin: 14px 0; padding: 14px 16px; border: 2px dashed var(--line); border-radius: 14px; color: var(--muted); font-size: .9rem; }
 @keyframes pulse { 0%, 100% { stroke-opacity: 1; } 50% { stroke-opacity: .35; } }
 .mk { animation: pulse 1.6s ease-in-out infinite; }
+.phones { display: flex; flex-wrap: wrap; gap: 12px; }
+.phones .shot { width: 200px; margin: 6px 0; }
+.phones .shot .hint { display: none; }
+#zoom .shot.ph { width: min(460px, 92vw); max-height: 96vh; }
 .qr { width: 240px; height: 240px; margin: 8px 0 12px; }
 .qr svg { width: 100%; height: 100%; }
 .note { background: #fff8e6; border: 1px solid #f6d58a; border-radius: 12px; padding: 10px 14px; margin: 12px 0; font-size: .95rem; }
@@ -594,8 +598,7 @@ var STEPS = [
         '<div class="card"><p><b>Pe telefon:</b> deschide camera telefonului și îndreapt-o spre codul de mai jos. Apasă link-ul care apare: se deschide pagina ta. ' +
         "Pune-o apoi pe ecranul telefonului (în meniul browserului: „Adaugă pe ecranul de pornire”), ca s-o găsești ușor.</p>" +
         (LIVE ? '<div id="qr" class="qr"></div>' : '<p class="res">În ghidul de pe calculator, aici apare codul paginii tale.</p>') +
-        "<p>Dacă pe telefon apare „Fișierul nu poate fi deschis acum”: link-ul s-a deschis într-o aplicație conectată la contul tău Google (de exemplu aplicația Google). " +
-        "Copiază link-ul și deschide-l în Safari sau Chrome, într-o filă privată (incognito).</p>" +
+        phoneHelp() +
         "<p>Mai târziu îl găsești oricând în jurnalul tău din Google Drive: meniul " + T("Jurnal back testing") + " → " + T("Copiaza link-ul paginii") + ". " +
         "Păstrează link-ul doar pentru tine: cine îl are îți poate vedea jurnalul.</p></div>" + '<div class="card">' + shots(this) + "</div>";
     },
@@ -615,20 +618,20 @@ function icmNote() { return P.region === "world" ? '<div class="note">Pozele sun
 // pozele stau la sfarsitul pasului, dupa text si butoane (a doua proba: ce era sub poza se scapa usor din vedere)
 function shots(step) {
   return (step.shots || []).map(function (s) {
-    var n0 = s.n0 || 1, many = s.marks.length > 1 || (step.shots || []).length > 1, H = s.h || 700;
+    var n0 = s.n0 || 1, many = s.marks.length > 1 || (step.shots || []).length > 1, H = s.h || 700, z = s.ph ? 3.5 : 1;   // z: chenare si numere mai groase pe pozele de telefon (afisate mici)
     var g = s.marks.map(function (m, i) {
       var x1 = m[0], y1 = m[1], x2 = m[2], y2 = m[3], cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
       // sageata vine din stanga chenarului (sau din dreapta, daca in stanga nu e loc), putin de jos, oblic
-      var left = x1 > 170, sy = Math.min(H - 20, cy + 55), sx = left ? x1 - 135 : x2 + 135;
-      var ex = left ? x1 - 5 : x2 + 5, ey = cy;
-      var a = Math.atan2(ey - sy, ex - sx), h = 14;
+      var left = x1 > 170, sy = Math.min(H - 20, cy + 55 * z), sx = left ? x1 - 135 * z : x2 + 135 * z;
+      var ex = left ? x1 - 5 * z : x2 + 5 * z, ey = cy;
+      var a = Math.atan2(ey - sy, ex - sx), h = 14 * z;
       var head = (ex) + "," + (ey) + " " + (ex - h * Math.cos(a - .45)) + "," + (ey - h * Math.sin(a - .45)) + " " + (ex - h * Math.cos(a + .45)) + "," + (ey - h * Math.sin(a + .45));
-      var num = many ? '<circle cx="' + (x1 - 2) + '" cy="' + (y1 - 2) + '" r="13" fill="#ff2d55" stroke="#fff" stroke-width="2.5"/><text x="' + (x1 - 2) + '" y="' + (y1 + 3) + '" font-size="15" font-weight="800" fill="#fff" text-anchor="middle" font-family="Segoe UI">' + (n0 + i) + "</text>" : "";
-      return '<rect class="mk" x="' + (x1 - 3) + '" y="' + (y1 - 3) + '" width="' + (x2 - x1 + 6) + '" height="' + (y2 - y1 + 6) + '" rx="7" fill="rgba(255,45,85,.08)" stroke="#ff2d55" stroke-width="4"/>' +
-        '<line x1="' + sx + '" y1="' + sy + '" x2="' + (ex - 10 * Math.cos(a)) + '" y2="' + (ey - 10 * Math.sin(a)) + '" stroke="#ff2d55" stroke-width="5" stroke-linecap="round"/>' +
+      var num = many ? '<circle cx="' + (x1 - 2) + '" cy="' + (y1 - 2) + '" r="' + 13 * z + '" fill="#ff2d55" stroke="#fff" stroke-width="' + 2.5 * z + '"/><text x="' + (x1 - 2) + '" y="' + (y1 + 3 + 2.5 * (z - 1)) + '" font-size="' + 15 * z + '" font-weight="800" fill="#fff" text-anchor="middle" font-family="Segoe UI">' + (n0 + i) + "</text>" : "";
+      return '<rect class="mk" x="' + (x1 - 3) + '" y="' + (y1 - 3) + '" width="' + (x2 - x1 + 6) + '" height="' + (y2 - y1 + 6) + '" rx="' + 7 * z + '" fill="rgba(255,45,85,.08)" stroke="#ff2d55" stroke-width="' + 4 * z + '"/>' +
+        '<line x1="' + sx + '" y1="' + sy + '" x2="' + (ex - 10 * z * Math.cos(a)) + '" y2="' + (ey - 10 * z * Math.sin(a)) + '" stroke="#ff2d55" stroke-width="' + 5 * z + '" stroke-linecap="round"/>' +
         '<polygon points="' + head + '" fill="#ff2d55"/>' + num;
     }).join("");
-    return '<div class="shot" data-zoom="1"><img src="' + s.img + '" alt="" loading="lazy"><svg viewBox="0 0 1100 ' + H + '" preserveAspectRatio="none">' + g + '</svg><span class="hint">Apasă ca s-o vezi mare</span></div>';
+    return '<div class="shot' + (s.ph ? " ph" : "") + '" data-zoom="1"><img src="' + s.img + '" alt="" loading="lazy"><svg viewBox="0 0 1100 ' + H + '" preserveAspectRatio="none">' + g + '</svg><span class="hint">Apasă ca s-o vezi mare</span></div>';
   }).join("");
 }
 document.addEventListener("click", function (e) {
@@ -641,6 +644,26 @@ document.addEventListener("click", function (e) {
     if (LIVE) api("deschide", { url: url }); else window.open(url, "_blank", "noopener");
   }
 });
+// Proba din 09.12.2026: pe un telefon cu alt cont Google pus primul in Chrome, Google muta link-ul pe contul jurnalului
+// ("/u/1/") si da "Fisierul nu poate fi deschis acum"; cu contul jurnalului pus primul, pagina merge. Pozele: iPhone, Chrome.
+function phoneHelp() {
+  var st = [
+    ["ghid-poza-tel-eroare.jpg", [478, 2233, 621, 2347], "Apasă " + T("Filă nouă") + " (jos)."],
+    ["ghid-poza-tel-fila-noua.jpg", [977, 189, 1065, 277], "Apasă poza contului, sus în dreapta."],
+    ["ghid-poza-tel-conturi.jpg", [102, 1427, 997, 1553], "Alege contul cu care ai făcut jurnalul (cel din Google Drive-ul cu jurnalul)."],
+    ["ghid-poza-tel-cont-ales.jpg", [977, 189, 1065, 277], "Sus apare acum poza acestui cont. Scanează din nou codul cu camera."],
+    ["ghid-poza-tel-pagina.jpg", [869, 182, 929, 247], "Se deschide pagina ta. Apasă butonul de distribuire, lângă adresă."],
+    ["ghid-poza-tel-distribuie.jpg", [822, 1236, 1013, 1523], "Apasă " + T("Afișați mai multe") + "."],
+    ["ghid-poza-tel-mai-multe.jpg", [72, 2284, 1039, 2389], "Apasă " + T("Adăugați la ecranul principal") + "."],
+    ["ghid-poza-tel-adauga.jpg", [792, 231, 1051, 340], "Apasă " + T("Adăugați") + "."],
+    ["ghid-poza-tel-iconita.jpg", [589, 1321, 761, 1493], "Iconița e pe ecran. De acum deschizi jurnalul din ea."]
+  ];
+  return '<details class="help"><summary>Pe telefon apare „Fișierul nu poate fi deschis acum”</summary>' +
+    "<p>Google deschide pagina cu contul Google care are jurnalul. Când în browser e pus primul alt cont, Google se încurcă și dă eroarea. " +
+    "Pune primul contul jurnalului, apoi pune pagina pe ecran: după asta merge oricând. Pozele sunt din Chrome, pe iPhone; pe Android, „Adaugă pe ecranul de pornire” e în meniul cu trei puncte.</p>" +
+    '<ol class="do">' + st.map(function (s) { return "<li>" + s[2] + "</li>"; }).join("") + "</ol>" +
+    '<div class="phones">' + shots({ shots: st.map(function (s, i) { return { img: s[0], marks: [s[1]], h: 2390, n0: i + 1, ph: 1 }; }) }) + "</div></details>";
+}
 function lostUrl() {
   return '<details class="help"><summary>Am închis fereastra fără să copiez adresa</summary><p>În Apps Script: săgeata de lângă {deploy} → {manage}, apoi {copy} de sub {url}.</p>'.replace(/\{(\w+)\}/g, function (m, k) { return L(k); }) +
     shots({ shots: [{ img: "ghid-poza-gestioneaza.jpg", marks: [[866, 68, 957, 100], [868, 148, 997, 178]] }, { img: "ghid-poza-adresa-din-nou.jpg", marks: [[421, 506, 489, 527]], n0: 3 }] }) + "</details>";

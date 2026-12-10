@@ -195,9 +195,11 @@ function showLinkDialog_(link, title) {
     (qr ? '<div id="q" style="display:flex;gap:14px;align-items:center"><div id="qi" style="width:170px;height:170px;flex:none"></div>' +
       '<p style="margin:0"><b>Pe telefon:</b> deschide camera telefonului si indreapt-o spre acest cod. Apasa link-ul care apare: ' +
       'se deschide pagina ta. Pune-o apoi pe ecranul telefonului (in meniul browserului: "Adauga pe ecranul de pornire").</p></div>' +
-      // Proba din 09.12.2026: deschis din aplicatia Google (cont conectat), Google a dat "Fisierul nu poate fi deschis acum"; in Safari privat a mers
-      '<p style="font-size:12px;color:#5f6368">Daca pe telefon apare "Fisierul nu poate fi deschis acum": link-ul s-a deschis intr-o aplicatie ' +
-      'conectata la contul tau Google (de exemplu aplicatia Google). Copiaza link-ul si deschide-l in Safari sau Chrome, intr-o fila privata (incognito).</p>' : '') +
+      // Proba din 09.12.2026: cu alt cont Google pus primul in browserul telefonului, Google da "Fisierul nu poate fi
+      // deschis acum"; cu contul jurnalului pus primul, pagina merge (pasii cu poze: ghidul instalarii, pasul "Gata")
+      '<p style="font-size:12px;color:#5f6368">Daca pe telefon apare "Fisierul nu poate fi deschis acum": in browser e pus primul alt cont Google. ' +
+      'In Chrome: Fila noua, apasa poza contului (sus in dreapta) si alege contul cu care ai facut jurnalul. Scaneaza din nou codul, ' +
+      'apoi pune pagina pe ecran (butonul de distribuire, "Adaugati la ecranul principal"): de acum o deschizi din iconita.</p>' : '') +
     '</div>' +
     '<script>document.getElementById("b").onclick=function(){var t=document.getElementById("l");t.focus();t.select();' +
     'var ok=false;try{ok=document.execCommand("copy");}catch(e){}' +

@@ -1,12 +1,12 @@
 {
-    "versiune":  "0.3.7",
-    "nota":  "Codul QR in ghid reparat, nota pentru telefon",
+    "versiune":  "0.3.8",
+    "nota":  "Pasii cu poze pentru telefon; butoanele ghidului deschid browserul in fata",
     "fisiere":  {
-                    "program/app/calcul-client.py":  "2a707a9981215798bfaabda9638b8aaad820848fef2dab7434425873d872939b",
+                    "program/app/calcul-client.py":  "b9514a96d86f745048f5749974b46e39fa9e1cbcf883fd9a0cfcb6e52f2dc3ac",
                     "program/app/calcul-mt5.ps1":  "262215529877d48eeaf60dadba4c18d712e67a5c3cf920231cc03b6a50596e10",
                     "program/app/eligibilitate.py":  "eda2ae713db7b8d540d712bcf47fd39873df76dbf44596056409b87b97b34e00",
-                    "program/app/ghid.html":  "91a65a4ba78a27dce3e3093388cbad3a2b67530113d26a3ccedac86a86573d9f",
-                    "program/app/ghid.py":  "294e125e5f031ec2342a4b910183161354a6af533a0c2f57609fa87f9b2f1110",
+                    "program/app/ghid.html":  "69d3b2101f987980dabe44529f4d12d6dfc63a5df55e37df303e6e0d0411affc",
+                    "program/app/ghid.py":  "3371a435ff0bf54d0b3d4e7c7b6d5eba348bfff9669926edfaaa86797a3555ac",
                     "program/app/ghid-poza-acces.jpg":  "e5fbd02344e00af5432afb586c3589d7e174bf1877a0ded28fcca3f83bff2634",
                     "program/app/ghid-poza-adresa-din-nou.jpg":  "9bcb9a4b7f291558acffb742b4a2856c90f303ea0ba7e2d30e1e0e9eaf130890",
                     "program/app/ghid-poza-autorizeaza.jpg":  "96ae05ca3f6dd517e9bedbba233cc527068eea01b38eb39b9f510bddad472aee",
@@ -48,6 +48,15 @@
                     "program/app/ghid-poza-pagina.jpg":  "6fa124c8620dc8ef79883fe7a5e315dd8acf8aa1c04949861b3cd85e5982fe6e",
                     "program/app/ghid-poza-reincarca.jpg":  "50ab7ea714bab7d478c648789f313c62326bf6609541352f742a7227faeb038c",
                     "program/app/ghid-poza-selecteaza-tot.jpg":  "fd00c6d6d7410d80a80470b4c0f78b992fd0a1b44c4c8ab6913b6f406316aa16",
+                    "program/app/ghid-poza-tel-adauga.jpg":  "fb28977736039e93fb3f4b3aa20f362582a4484f71f68326c05c9595ba0d1bb2",
+                    "program/app/ghid-poza-tel-cont-ales.jpg":  "1d5c6701a0fdcd91d1a08e499c69f9010f89c7adf31ae42734d0b7bc564b331a",
+                    "program/app/ghid-poza-tel-conturi.jpg":  "7056860cd63a1d49567fd56ee55e97ceed966b0330efe7bc1d29b858c0771f80",
+                    "program/app/ghid-poza-tel-distribuie.jpg":  "e566132bc97e20f1d61fcdc96f8d19530d1f612699c4ca38f98071e3338a5ed6",
+                    "program/app/ghid-poza-tel-eroare.jpg":  "79abe8989be532a482319776ade8fac5ff22fa9fbb1ec8418642f8bb66492d7b",
+                    "program/app/ghid-poza-tel-fila-noua.jpg":  "e28026833dee083a31338c91b534f7f360f5789349211a06bc95986543242555",
+                    "program/app/ghid-poza-tel-iconita.jpg":  "58904bd1b544dd20d7bdce8fc49692addbad300e523a9edc95ea7af7c827ae01",
+                    "program/app/ghid-poza-tel-mai-multe.jpg":  "35984791817386e02c5fbb77e99f1724e62be76cd3ebd5b541085a34351a980d",
+                    "program/app/ghid-poza-tel-pagina.jpg":  "c2d7e9f4981c60e7bbb8fa9c6cb6c5049c1f0c97280fa0a16f8dd030f49cc2c3",
                     "program/app/ghid-poza-web-app.jpg":  "2b15fec19cb2702826e19359ff6b8b196ccff30941e5eb1095516dc7c9fb0f43",
                     "program/app/ghid-qrcode.js":  "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780",
                     "program/app/JurnalCalcul.ex5":  "226ee74e69077c7492bd7b1d3fde94f82aca78652d2d32cecddbbd88bc283ddb",
@@ -56,6 +65,6 @@
                     "program/app/stampile-publice.json":  "c601081aec66efcfcecb09b84f7ac7fd35bdcef662da435db75eb3a2cb9f2ecb",
                     "pagina/index.html":  "33423a6c130fa48d3b3f1f8cfc19ce19279a8415b00adc587b2dce2fa0e41600",
                     "pagina/qrcode.js":  "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780",
-                    "cod/server.js":  "f18af0075cdfaac994bcc7ea2e9283352a60007275436dde936749db1cd2a5cc"
+                    "cod/server.js":  "4493a11902e31f7eae9a1561f14a1cdd91992d053e41fd28f727fc84b13581e2"
                 }
 }

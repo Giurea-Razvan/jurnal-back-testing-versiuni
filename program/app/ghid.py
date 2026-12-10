@@ -413,9 +413,39 @@ def clipboard_set(text):
     powershell("Set-Clipboard -Value $env:J_TEXT", env={"J_TEXT": text})
 
 
+def allow_front():
+    """Da voie browserului sa vina in fata ghidului. Fara asta, Windows il lasa in spate (programul nostru nu e
+    fereastra din fata) si omul crede ca butonul nu merge. O apasare de F24 (tasta fara efect) face programul
+    "ultimul care a primit o apasare", iar asa poate da voie altuia sa vina in fata."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class KEYBDINPUT(ctypes.Structure):
+            _fields_ = [("wVk", wintypes.WORD), ("wScan", wintypes.WORD), ("dwFlags", wintypes.DWORD),
+                        ("time", wintypes.DWORD), ("dwExtraInfo", ctypes.c_size_t)]
+
+        class INPUT(ctypes.Structure):
+            class _U(ctypes.Union):
+                _fields_ = [("ki", KEYBDINPUT), ("pad", ctypes.c_byte * 32)]
+            _anonymous_ = ("u",)
+            _fields_ = [("type", wintypes.DWORD), ("u", _U)]
+
+        user32 = ctypes.WinDLL("user32")
+        keys = (INPUT * 2)()
+        for i, flags in enumerate((0, 2)):  # 0 = apasa, 2 = ridica
+            keys[i].type = 1
+            keys[i].ki = KEYBDINPUT(0x87, 0, flags, 0, 0)
+        user32.SendInput(2, keys, ctypes.sizeof(INPUT))
+        user32.AllowSetForegroundWindow(wintypes.DWORD(0xFFFFFFFF))
+    except Exception as e:
+        log("Nu am putut aduce browserul in fata: %s" % e)
+
+
 def open_url(url):
     if not re.match(r"^https://", url or ""):
         return {"ok": False}
+    allow_front()
     os.startfile(url)
     return {"ok": True}
 
